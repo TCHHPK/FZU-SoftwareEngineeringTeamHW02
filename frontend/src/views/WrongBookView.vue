@@ -145,6 +145,17 @@
 
       <div class="stem">{{ detail.question_stem }}</div>
 
+      <!-- 入口 ③：错题出处，常驻可点（不必先重做） -->
+      <el-button
+        v-if="detail.evidence_page || detail.evidence_chunk_key"
+        link
+        type="primary"
+        class="evidence-trigger"
+        @click="openDetailEvidence"
+      >
+        出处：第 {{ detail.evidence_page }} 页 · 查看原文
+      </el-button>
+
       <!-- 后端返回了选项就做单选；没返回就退化为文本输入 -->
       <el-radio-group
         v-if="hasOptions"
@@ -189,7 +200,6 @@
       >
         <div style="margin-bottom: var(--space-1);">正确答案：<b>{{ detail.correct_answer }}</b></div>
         <div style="margin-bottom: var(--space-1);">{{ detail.analysis || '（后端未返回解析）' }}</div>
-        <div v-if="detail.evidence_page">出处：第 {{ detail.evidence_page }} 页</div>
         <div v-if="retryResult.mastered" style="margin-top: var(--space-2); font-weight: 600;">
           连对 2 次，已标记为「已掌握」
         </div>
@@ -208,6 +218,14 @@ import EmptyState from '@/components/EmptyState.vue'
 import StatsCard from '@/components/StatsCard.vue'
 import WeaknessChart from '@/components/WeaknessChart.vue'
 import { summarizeWrongBook } from '@/utils/wrongStats'
+import { openEvidence } from '@/utils/evidenceBus'
+
+function openDetailEvidence() {
+  openEvidence({
+    chunk_key: detail.value?.evidence_chunk_key || '',
+    page_num: detail.value?.evidence_page ?? null
+  })
+}
 
 const router = useRouter()
 
