@@ -265,9 +265,11 @@ CREATE TABLE IF NOT EXISTS wrong_questions (
     UNIQUE (user_id, source_type, source_id)
 );
 CREATE INDEX IF NOT EXISTS idx_wq_user_kp ON wrong_questions(user_id, knowledge_name);
--- v1.3.0 K4：到期队列按 (user_id, due_at) 取；状态筛选按 (user_id, state)
-CREATE INDEX IF NOT EXISTS idx_wq_due ON wrong_questions(user_id, due_at);
-CREATE INDEX IF NOT EXISTS idx_wq_state ON wrong_questions(user_id, state);
+-- 注意：idx_wq_due / idx_wq_state 不放在这里。
+-- schema.sql 在迁移之前执行，而老库的 wrong_questions 还没有 due_at/state 列，
+-- 在这里建索引会直接报 "no such column: due_at"（部署时真的踩到了）。
+-- 这两个索引与 session_traces 的索引统一放在 migrations/003_review_plan.sql，
+-- 那里在 conn._migrate_business 补完列之后执行，新老库都能过。
 
 -- v1.3.0 K5（Agent 执行轨迹）：整理过程的阶段流水线记录。
 -- 由 agents/pipeline.py 的 ProgressReporter.report 逐条写入；
@@ -284,7 +286,6 @@ CREATE TABLE IF NOT EXISTS session_traces (
     started_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     ended_at    TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_trace_session ON session_traces(session_id, seq);
 
 -- U15 图形导图邻接表，节点由导图后端负责生成和更新。
 CREATE TABLE IF NOT EXISTS mindmap_nodes (
