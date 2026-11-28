@@ -74,7 +74,13 @@
                  style="margin-bottom: 16px; padding: 12px 14px; background: #fafafa; border-radius: 6px;">
               <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
                 <strong>{{ item.name }}</strong>
-                <el-tag v-for="(ev, ei) in item.evidence" :key="ei" size="small" type="info">
+                <!-- 出处按页去重：同一页出现多次只渲染一个页码标签 -->
+                <el-tag
+                  v-for="(ev, ei) in uniqueEvidence(item.evidence)"
+                  :key="ei"
+                  size="small"
+                  type="info"
+                >
                   {{ evidenceLabel(ev) }}
                 </el-tag>
                 <SourceBadge v-if="item.evidence && item.evidence.length" :source="item.evidence[0]" />
@@ -129,6 +135,10 @@
         </el-button>
         <el-button type="success" :loading="exporting === 'tex'" @click="exportFile('tex')">
           导出 LaTeX
+        </el-button>
+        <!-- K1：进复习包页，把这份结果聚合成五章并导出 Word -->
+        <el-button type="primary" plain @click="goReviewPack">
+          生成复习包
         </el-button>
         <!-- 后续还有课件时，从这里追加材料，会与已有材料合并重新整理 -->
         <el-button
@@ -196,6 +206,27 @@ function evidenceLabel(ev) {
   if (ev.page_num) return `第 ${ev.page_num} 页`
   if (ev.slide_index) return `第 ${ev.slide_index} 张幻灯片`
   return ev.chapter_title || '出处未知'
+}
+
+// 出处按页去重：一条知识点的同一页出处只保留一个标签，
+// 避免「第 1 页」在屏幕上堆叠三次（key 用页码，无页码时退化为章节名）。
+function uniqueEvidence(evidence) {
+  const seen = new Set()
+  const result = []
+  for (const ev of evidence || []) {
+    const key = ev?.page_num
+      ? `p:${ev.page_num}`
+      : (ev?.slide_index ? `s:${ev.slide_index}` : `c:${ev?.chapter_title || ''}`)
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push(ev)
+  }
+  return result
+}
+
+// 带着当前 session 跳复习包页，页面会自动预选这份任务
+function goReviewPack() {
+  router.push({ path: '/review-pack', query: { session: route.params.id } })
 }
 
 async function load() {

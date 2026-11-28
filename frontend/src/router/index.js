@@ -24,6 +24,7 @@ const routes = [
       { path: 'sessions', name: 'Sessions', component: () => import('@/views/SessionsView.vue') },
       { path: 'self-tests', name: 'SelfTest', component: () => import('@/views/SelfTestView.vue') },
       { path: 'wrong-book', name: 'WrongBook', component: () => import('@/views/WrongBookView.vue') },
+      { path: 'review-pack', name: 'ReviewPack', component: () => import('@/views/ReviewPackView.vue') },
       { path: 'sessions/:id/progress', name: 'Progress', component: () => import('@/views/ProgressView.vue') },
       { path: 'sessions/:id/result', name: 'Result', component: () => import('@/views/ResultView.vue') },
       { path: 'sessions/:id/mindmap', name: 'MindMap', component: () => import('@/views/MindMapView.vue') },
