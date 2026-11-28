@@ -1,162 +1,127 @@
-"""Agent 出题模块（U14 的出题环节）。
-
-分工上这个模块属于陈瑀涵（Agent 侧）。合并时它没到位，
-而 `app/api/routes_mindmap.py` 又要 `from app.agents.quiz import QuizUnavailable`
-才能导入，所以这里按契约把真实实现补上——否则整个应用起不来。
-
-实现要点：
-    1. 只把「知识点名 + 定义 + 出处」交给模型，题目必须落在材料范围内；
-    2. 模型返回的每道题都要过结构校验：4 个选项、answer ∈ ABCD、引用了给定过的
-       chunk_key；任何一项不合格就丢弃该题，不污染题库；
-    3. 模型不可用（没配密钥 / 调用失败 / 全被丢弃）时抛 QuizUnavailable，
-       由 services/quiz.py 退化为「知识点定义反向构造选择题」，接口不会 500。
-
-也就是说：Agent 出题是「更好」，模板兜底是「保底」。两者都不会编造材料之外的内容。
-"""
-
+"""材料内出题：题型参数化、解析必填、可信出处绑定，保持旧 list 返回值。"""
 from __future__ import annotations
-
 import json
+import re
 import sqlite3
 from pathlib import Path
 from typing import Any
 
-PROMPT_PATH = Path(__file__).resolve().parent / "prompts" / "quiz_generate.txt"
-OPTION_LETTERS = "ABCD"
-
+PROMPT_PATH = Path(__file__).resolve().parent / 'prompts' / 'quiz_generate.txt'
+OPTION_LETTERS = 'ABCD'
 
 class QuizUnavailable(RuntimeError):
-    """出题能力不可用（模型未配置 / 材料不足 / 模型输出全不合格）。
-
-    路由层把它转成 HTTP 409，前端据此提示「暂不可用」，而不是显示 500。
-    """
-
+    """模型不可用或无合格题目，由服务层决定降级或返回409。"""
 
 def _load_prompt() -> str:
     try:
-        return PROMPT_PATH.read_text(encoding="utf-8")
-    except OSError as exc:  # 提示词缺失属于部署问题，明确报错而不是静默降级
-        raise QuizUnavailable(f"出题提示词缺失：{PROMPT_PATH}") from exc
-
+        return PROMPT_PATH.read_text(encoding='utf-8')
+    except OSError as exc:
+        raise QuizUnavailable('出题提示词缺失') from exc
 
 def generate_quiz_items(conn: sqlite3.Connection, *, session_id: int,
-                        knowledge_points: list[dict], count: int) -> list[dict]:
-    """按知识点生成带出处的单选题。
+                        knowledge_points: list[dict], count: int,
+                        question_types: list[str] | None = None) -> list[dict]:
+    """默认单选；判断题 options=[正确,错误]、answer=A/B。短给不虚构题目。
 
-    返回结构与 services/quiz.py 的 _agent_items 约定一致；
-    无法出题时抛 QuizUnavailable，由调用方兜底。
+    返回兼容旧调用方的列表；target_count/actual_count 由服务层取卷响应承载。
     """
-    if not knowledge_points:
-        raise QuizUnavailable("没有可用知识点，无法出题")
-
-    # 延迟导入：避免 import 阶段就把模型配置读进来（测试环境不需要密钥）
+    if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 20:
+        raise ValueError('count 必须为1至20的整数')
+    types = ['single'] if question_types is None else question_types
+    if not isinstance(types, list) or not types or any(t not in ('single', 'judge') for t in types):
+        raise ValueError('question_types 仅支持非空的 single/judge 列表')
+    types = list(dict.fromkeys(types))
+    allowed = {}
+    for kp in knowledge_points:
+        if kp.get('chunk_key') and kp.get('name') and kp.get('definition'):
+            key = str(kp['chunk_key'])
+            if key not in allowed:
+                allowed[key] = {**kp, '_alternatives': []}
+            allowed[key]['_alternatives'].append(kp)
+    if conn is not None and allowed:
+        rows = conn.execute('''SELECT c.chunk_key,c.page_num,c.slide_index FROM chunks c
+            JOIN sessions s ON s.session_id=?
+            WHERE c.doc_id IN (SELECT value FROM json_each(s.doc_ids))''', (session_id,)).fetchall()
+        pages = {r['chunk_key']: r for r in rows}
+        allowed = {key: {**kp, 'page': pages[key]['page_num'], 'slide': pages[key]['slide_index']}
+                   for key, kp in allowed.items() if key in pages}
+    if not allowed:
+        raise QuizUnavailable('没有带可信出处的可用知识点')
     from app.agents.pipeline import llm_available
     from app.services.llm import get_llm
-
     if not llm_available():
-        raise QuizUnavailable("未配置模型密钥，Agent 出题不可用")
-
-    picked = knowledge_points[: max(1, min(count, len(knowledge_points)))]
-    allowed = {str(kp.get("chunk_key") or ""): kp for kp in knowledge_points}
-
-    payload = {
-        "count": len(picked),
-        "course_scope": "只能依据下列知识点出题",
-        "knowledge_points": [
-            {
-                "name": kp.get("name", ""),
-                "definition": kp.get("definition", ""),
-                "chunk_key": kp.get("chunk_key", ""),
-                "page": kp.get("page") if kp.get("page") is not None else kp.get("slide"),
-            }
-            for kp in picked
-        ],
-    }
-
+        raise QuizUnavailable('未配置模型密钥，Agent 出题不可用')
+    payload = {'count': count, 'question_types': types,
+               'course_scope': '仅依据给定材料，材料不足时少出并保持真实数量',
+               'knowledge_points': [
+                   {'name': k['name'], 'definition': k['definition'], 'chunk_key': key,
+                    'page': group.get('page') if group.get('page') is not None else group.get('slide')}
+                   for key, group in allowed.items() for k in group['_alternatives']]}
     try:
-        raw = get_llm().json_call(
-            _load_prompt(),
-            json.dumps(payload, ensure_ascii=False),
-            default=None,
-            temperature=0.3,
-        )
-    except Exception as exc:  # noqa: BLE001 - 网络/密钥/解析异常统一视为不可用
-        raise QuizUnavailable(f"Agent 出题调用失败：{exc}") from exc
-
-    items = _extract_items(raw)
-    cleaned = [_clean(item, allowed) for item in items]
-    cleaned = [item for item in cleaned if item]
-    if not cleaned:
-        raise QuizUnavailable("模型未返回可用的题目")
-    return cleaned[: len(picked)]
-
+        raw = get_llm().json_call(_load_prompt(), json.dumps(payload, ensure_ascii=False),
+                                 default=None, temperature=0.3)
+    except Exception as exc:
+        raise QuizUnavailable('Agent 出题调用失败') from exc
+    result, seen = [], set()
+    for item in _extract_items(raw):
+        cleaned = _clean(item, allowed)
+        if cleaned is None or cleaned['question_type'] not in types:
+            continue
+        signature = re.sub(r'\s+', '', cleaned['stem'])
+        if signature in seen:
+            continue
+        seen.add(signature)
+        result.append(cleaned)
+        if len(result) == count:
+            break
+    if not result:
+        raise QuizUnavailable('模型未返回可用题目')
+    return result
 
 def _extract_items(raw: Any) -> list[dict]:
-    """兼容三种常见返回：{items:[...]}、[...]、{questions:[...]}。"""
     if isinstance(raw, dict):
-        for key in ("items", "questions", "data"):
-            value = raw.get(key)
-            if isinstance(value, list):
-                return [x for x in value if isinstance(x, dict)]
-        return []
-    if isinstance(raw, list):
-        return [x for x in raw if isinstance(x, dict)]
-    return []
-
+        raw = next((raw[k] for k in ('items', 'questions', 'data') if isinstance(raw.get(k), list)), [])
+    return [x for x in raw if isinstance(x, dict)] if isinstance(raw, list) else []
 
 def _clean(item: dict, allowed: dict[str, dict]) -> dict | None:
-    """结构校验 + 证据绑定。不合格返回 None（丢弃该题）。"""
-    stem = str(item.get("stem") or "").strip()
-    options = item.get("options")
-    answer = str(item.get("answer") or "").strip().upper()
-
-    if not stem or not isinstance(options, list) or len(options) < 2:
+    stem, analysis = str(item.get('stem') or '').strip(), str(item.get('analysis') or '').strip()
+    kind = item.get('question_type', 'single')
+    if not stem or not analysis or kind not in ('single', 'judge'):
         return None
-    if answer not in OPTION_LETTERS:
-        return None
-    if OPTION_LETTERS.index(answer) >= len(options):
-        return None
-
-    # 去掉模型可能自带的「A.」前缀，前端会自己按序号生成字母
-    cleaned_options = []
-    for text in options[:4]:
-        text = str(text).strip()
-        if len(text) > 1 and text[0].upper() in OPTION_LETTERS and text[1] in ".、．)） ":
-            text = text[2:].strip()
-        if not text:
+    answer = str(item.get('answer', '')).strip().upper()
+    if kind == 'judge':
+        if answer in {'TRUE', '正确', '对', '1', 'A'}:
+            answer = 'A'
+        elif answer in {'FALSE', '错误', '错', '0', 'B'}:
+            answer = 'B'
+        else:
             return None
-        cleaned_options.append(text)
-
-    chunk_key = str(item.get("evidence_chunk_key") or "").strip()
-    knowledge_name = str(item.get("knowledge_name") or "").strip()
-    page = item.get("evidence_page")
-
-    # 证据必须来自给定材料：优先用模型给的 key，其次按知识点名回查
-    if chunk_key not in allowed:
-        matched = next((kp for kp in allowed.values() if kp.get("name") == knowledge_name), None)
-        if matched is None:
+        options = ['正确', '错误']
+    else:
+        options = item.get('options')
+        if not isinstance(options, list) or len(options) != 4 or answer not in OPTION_LETTERS:
             return None
-        chunk_key = str(matched.get("chunk_key") or "")
-        if page is None:
-            page = matched.get("page") if matched.get("page") is not None else matched.get("slide")
-    if not chunk_key:
+        if any(not isinstance(o, str) for o in options):
+            return None
+        options = [re.sub(r'^[ABCDabcd][.、．)）\s]\s*', '', o.strip()).strip() for o in options]
+        if any(not o for o in options) or len(set(options)) != 4:
+            return None
+    key = str(item.get('evidence_chunk_key') or '').strip()
+    name = str(item.get('knowledge_name') or '').strip()
+    if key not in allowed:
+        matches = [k for k, kp in allowed.items() if any(p['name'] == name for p in kp['_alternatives'])]
+        if len(matches) != 1:
+            return None
+        key = matches[0]
+    kp = allowed[key]
+    variants = kp['_alternatives']
+    if name and not any(p['name'] == name for p in variants):
         return None
+    if not name and len(variants) != 1:
+        return None
+    page = kp.get('page') if kp.get('page') is not None else kp.get('slide')
+    return {'knowledge_name': name or kp['name'], 'question_type': kind, 'stem': stem,
+            'options': options, 'answer': answer, 'analysis': analysis,
+            'evidence_chunk_key': key, 'evidence_page': page}
 
-    try:
-        page = int(page) if page is not None else None
-    except (TypeError, ValueError):
-        page = None
-
-    return {
-        "knowledge_name": knowledge_name or allowed[chunk_key].get("name", ""),
-        "question_type": "single",
-        "stem": stem,
-        "options": cleaned_options,
-        "answer": answer,
-        "analysis": str(item.get("analysis") or "").strip(),
-        "evidence_chunk_key": chunk_key,
-        "evidence_page": page,
-    }
-
-
-__all__ = ["QuizUnavailable", "generate_quiz_items"]
+__all__ = ['QuizUnavailable', 'generate_quiz_items']

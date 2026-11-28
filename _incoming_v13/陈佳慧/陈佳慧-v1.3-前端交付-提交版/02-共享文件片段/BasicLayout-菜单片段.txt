@@ -1,0 +1,16 @@
+给梁倩的侧栏菜单片段（BasicLayout.vue 归你，我没改）
+
+背景：我新增了 /review-pack 页面，路由已登记。侧栏要不要出现入口由你定，
+      下面这行加进 BasicLayout.vue 的 <el-menu> 里即可（放在「错题本」之后、「问答」之前）。
+
+一行版（与现有 4 条菜单写法一致，跟 /meta 的 review_pack 开关联动）：
+
+        <el-menu-item v-if="features.review_pack !== false" index="/review-pack">复习包</el-menu-item>
+
+说明：
+1. 后端 /api/meta 的 features 已按契约第四节新增 review_pack / review_plan / wrong_schedule，
+   默认 true；features 读取失败时代码会兜底成 { chat, sessions, upload }，
+   此时 features.review_pack 是 undefined，用 !== false 判断可以保证「兜底时也显示」。
+2. 不加这行也不影响演示：结果页底部与自测交卷后的结果区都有「生成复习包」按钮直达 /review-pack。
+3. 你的 12.01「四页视觉收口」不涉及这个新页；新页已经全部用你的令牌变量（--space-*、--color-*、
+   --radius-*、--font-size-*、--transition-*），没有硬编码十六进制，需要调视觉直接改令牌即可。

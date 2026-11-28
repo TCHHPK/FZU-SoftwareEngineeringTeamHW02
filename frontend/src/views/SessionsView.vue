@@ -1,19 +1,26 @@
 <template>
-  <div style="padding: 20px;">
-    <div style="display: flex; align-items: center; gap: 12px;">
-      <h2 style="margin: 0;">历史任务</h2>
-      <el-button size="small" :loading="loading" @click="load">刷新</el-button>
-    </div>
+  <div class="sessions-page">
+    <PageHeader title="历史任务" subtitle="查看已发起的课件整理任务与进度">
+      <template #actions>
+        <el-button size="small" :loading="loading" @click="load">刷新</el-button>
+      </template>
+    </PageHeader>
 
-    <el-alert
-      v-if="errorMessage"
-      :title="errorMessage"
-      type="error"
-      show-icon
-      style="margin-top: 16px;"
-    />
+    <!-- 加载态 -->
+    <EmptyState v-if="loading" state="loading" text="正在加载历史任务…" />
 
-    <el-table :data="sessions" style="width: 100%; margin-top: 20px;" v-loading="loading">
+    <!-- 错误态 -->
+    <EmptyState v-else-if="errorMessage" state="error" :text="errorMessage">
+      <el-button type="primary" @click="load">重试</el-button>
+    </EmptyState>
+
+    <!-- 空态 -->
+    <EmptyState v-else-if="sessions.length === 0" state="empty" text="还没有整理记录，先去上传一份课件吧">
+      <el-button type="primary" @click="router.push('/upload')">上传课件</el-button>
+    </EmptyState>
+
+    <!-- 数据表 -->
+    <el-table v-else :data="sessions" class="sessions-table">
       <!-- 后端字段是 session_id，不是 id；这里用 prop 直取会空白 -->
       <el-table-column label="任务" width="90">
         <template #default="{ row }">#{{ row.session_id }}</template>
@@ -52,14 +59,6 @@
         </template>
       </el-table-column>
     </el-table>
-
-    <el-empty
-      v-if="!loading && !errorMessage && sessions.length === 0"
-      description="还没有整理记录，先去上传一份课件吧"
-      style="margin-top: 50px;"
-    >
-      <el-button type="primary" @click="router.push('/upload')">上传课件</el-button>
-    </el-empty>
   </div>
 </template>
 
@@ -67,6 +66,8 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import http from '@/utils/http'
+import PageHeader from '@/components/PageHeader.vue'
+import EmptyState from '@/components/EmptyState.vue'
 
 const router = useRouter()
 const sessions = ref([])
@@ -114,29 +115,25 @@ onMounted(load)
 </script>
 
 <style scoped>
-/* 毛玻璃表格：表头与行全部透明，让全局渐变透出来 */
-:deep(.el-table) {
-  backdrop-filter: blur(15px);
-  -webkit-backdrop-filter: blur(15px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
-  --el-table-bg-color: transparent !important;
-  --el-table-tr-bg-color: transparent !important;
-  --el-table-header-bg-color: transparent !important;
-  background-color: rgba(255, 255, 255, 0.15) !important;
+.sessions-page {
+  padding: var(--space-2);
 }
-:deep(.el-table__inner-wrapper),
-:deep(.el-table tr),
-:deep(.el-table th.el-table__cell),
-:deep(.el-table td.el-table__cell) {
-  background-color: transparent !important;
+
+.sessions-table {
+  width: 100%;
+}
+
+/* 表格：用令牌统一边框、圆角、阴影与配色 */
+:deep(.el-table) {
+  background-color: var(--color-bg-elevated);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 :deep(.el-table th.el-table__cell) {
-  color: #333;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1) !important;
+  background-color: var(--color-bg-page);
+  color: var(--color-text-regular);
 }
 :deep(.el-table td.el-table__cell) {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+  background-color: var(--color-bg-elevated);
 }
 </style>

@@ -1,0 +1,11 @@
+--- a/app/api/routes_self_test.py
++++ b/app/api/routes_self_test.py
+@@ -37,7 +37,7 @@
+         raise HTTPException(exc.status, exc.message) from exc
+ 
+     # 出题可能调用模型，放到后台执行；接口先返回，前端轮询 GET /self-tests/{id}
+-    background.add_task(quiz.build_items_job, test_id)
++    background.add_task(quiz.build_items_job, test_id, question_types=payload.question_types)
+ 
+     body = Envelope(code=0, message="已创建，正在出题", data={
+         "test_id": test_id,

@@ -1,0 +1,44 @@
+陈瑀涵 v1.3 个人提交包
+作者 陈瑀涵（102402107）  日期 2026-11-26
+
+本ZIP可作为本次个人代码与交接材料交给组长。不是全队v1.3发版包。
+先看 03-交接与说明/陈瑀涵-v1.3-交接单.html（或同名TXT），其中明确列出仍需补跑的真实模型验收。
+
+目录
+01-个人代码：按仓库路径放置的个人修改/新增文件。
+02-共享文件接入补丁：交沈文驰/徐张睿评审合入，不是整份文件覆盖。
+03-交接与说明：五项交接单、向量结论、操作步骤。
+04-自测证据：原始日志、数据核验JSON、缺模型配置记录、材料核对记录。
+05-章玲评测集原件：队友原始评测材料，署名保留，不计为个人新增成果。
+06-本地复现工程：v1.2基线加本次个人代码与共享适配，便于独立复现90项测试。它不是最新main，不用于覆盖团队仓库。
+陈瑀涵-个人增量.patch：与01目录相同的改动，二选一应用。
+文件校验清单.json：各文件SHA256及大小。
+
+给组长的操作
+先备份本地工作区并使用独立feature/quiz-trace-cyh分支。
+在最新仓库先运行 git apply --check "个人增量.patch的完整路径"。
+通过后再git apply；若有冲突，按01目录/补丁逐段合并，不能--force或整库覆盖。
+不要既复制01又重复应用同名个人补丁。
+02的共享补丁分别交唯一所有者；A32在最新main已有时保留其实现，仅合入题型透传/类型保留/判分改动。先用git apply --check，冲突时人工合并。
+先确保徐张睿迁移003已在main，init_databases()升级，不加--reset，再验收正式轨迹。
+只暂存本次文件并核对git diff --cached --stat；不要提交06整份工程、评测原件重复副本、数据库和密钥。
+本包未执行远端push、PR、merge、部署或打tag。
+
+本地复现（PowerShell，Python3.12）
+cd "解压目录/06-本地复现工程"
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:NO_PROXY='127.0.0.1,localhost'
+.\.venv\Scripts\python.exe -m pytest -q -o addopts=
+.\.venv\Scripts\python.exe scripts/e2e_smoke.py
+.\.venv\Scripts\python.exe scripts/smoke_learning_loop.py
+.\.venv\Scripts\python.exe scripts/eval_agent.py --cases scripts/eval_cases --validate-only -q
+测试会使用临时/内存数据库。trace专项按契约建测试表；生产迁移未包含在复现工程中，缺表时主流程正常、trace端点503。这是已披露的集成前置。
+
+真实模型补验（需配置有效LLM_API_KEY或LLM_API_KEYS，默认DeepSeek）
+在团队已上传材料、完成整理的本地库中，将下面123替换成实际session_id：
+python scripts/verify_cyh_real_quiz.py --session-id 123 --count 5 --question-types single judge
+python scripts/eval_agent.py --cases scripts/eval_cases --limit 5 -q
+python scripts/eval_agent.py --cases scripts/eval_cases -q
+结果写reports。先小批5题，再全量20题。不要将示例数字当真实session_id，不把密钥写进提交材料。
+无密钥时评测明确退出2，metrics=null。20题裁判使用真实PDF导入和真实检索，不把参考引文塞给被测模型。

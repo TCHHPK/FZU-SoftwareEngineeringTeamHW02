@@ -1,0 +1,48 @@
+沈文驰 v1.3.0 后端交付包
+============================================================
+生成时间：2026-11-26
+分支：feature/review-swc
+提交：c188724（6 个文件，+1116 / -6，已推送到 origin）
+PR： #7 已创建并合并到 main（merge commit 7e8a392，2026-11-26 17:00）
+     https://github.com/TCHHPK/FZU-SoftwareEngineeringTeamHW02/pull/7
+
+目录说明
+------------------------------------------------------------
+01-代码/
+  app/schemas/api_io.py         五组模型（自测 target/actual、复习包、计划、队列、chunk）
+  app/services/wrong_book.py    到期队列 + FSRS 排期 + 四个调度字段
+  app/services/review_pack.py   复习包五章聚合、快照落库与 docx 导出
+  app/services/review_plan.py   考前冲刺计划（契约 3.3 硬约束）
+  app/api/routes_wrong.py       错题接口（含 GET /api/wrong-questions/due）
+  app/api/routes_review.py      复习包/导出/冲刺计划/出处原文 四端点
+
+02-补丁/
+  swc-v1.3-backend.patch        相对 main(7b4515a) 的完整补丁，含新增文件
+
+03-自查/
+  verify_review_api.py          新端点端到端自查脚本（使用临时库，不污染仓库）
+                                运行：在仓库根目录执行 python 03-自查/verify_review_api.py
+                                （可用环境变量 CNA_REPO 指定仓库根目录）
+
+合并方式（任选其一）
+------------------------------------------------------------
+A. 直接把 01-代码 下的文件覆盖到本地仓库对应路径（新增文件一并复制）。
+B. 在本地仓库 main 上执行：
+     git checkout -b feature/review-swc
+     git apply 02-补丁/swc-v1.3-backend.patch
+
+验证命令（在仓库根目录）
+------------------------------------------------------------
+  pip install -r requirements.txt          # 新增 fsrs==6.3.3
+  python scripts/init_db.py                # 升级本地库，严禁加 --reset
+  python -m pytest -q                      # 61 项
+  python scripts/e2e_smoke.py
+  python scripts/smoke_learning_loop.py
+  python scripts/verify_migration_003.py
+  python scripts/check_contract.py         # 当前 5/6，trace 待陈瑀涵
+
+说明
+------------------------------------------------------------
+- 未改动他人文件：quiz.py、db/conn.py、core/config.py、api/router.py、db/migrations/
+- 未占用 tests/ 下四个新测试文件（归张佩琪）
+- 详细交接内容见同目录《沈文驰-v1.3-后端交付说明.docx》

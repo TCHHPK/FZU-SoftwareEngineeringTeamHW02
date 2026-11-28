@@ -1,0 +1,47 @@
+{
+  "status": "validated_only",
+  "metadata": {
+    "run_id": "20261126T131423168799Z",
+    "created_at": "2026-11-26T13:14:23.168799+00:00",
+    "prompt_version": "cyh-judge-v1.3-20261126",
+    "model": "deepseek-chat",
+    "judge_model": "deepseek-chat",
+    "judge_temperature": 0,
+    "retrieval": {
+      "method": "FTS5+coverage",
+      "top_k": 6
+    },
+    "limit": 5,
+    "max_calls_per_case": 4,
+    "max_tokens_per_call": 4096,
+    "qa_sha256": "eabd1a7741a2d50426160d2db93ec9ceba3624f8abe45a5b8dccdf1c70084319",
+    "materials": [
+      {
+        "doc": "se-testing",
+        "sha256": "bc990e21f1e9ec6ed79aac4269c292bc87c5081150efb62528e14b955bf5ccd2"
+      },
+      {
+        "doc": "db-transactions",
+        "sha256": "8388534b077de516da31a3520c6e829188a445101db1be54676cc87166e0be90"
+      },
+      {
+        "doc": "network-http",
+        "sha256": "a41b35abcad19a68a305c149a1c281e88cff65a9de9794581800e2319fb954a8"
+      },
+      {
+        "doc": "algorithms",
+        "sha256": "1a0a5ea21491cef2f7a1140f236905c8edaf6f89b326a9fd78814e16dc42501a"
+      },
+      {
+        "doc": "math-derivative",
+        "sha256": "05574ad10e1132effb71ed7f9dfa03ad9c7571dfcc8e3c575e97ab94743ee946"
+      }
+    ],
+    "dataset_version": "beta-zl-20261126",
+    "git_commit": null
+  },
+  "case_count": 5,
+  "document_count": 5,
+  "metrics": null,
+  "records": []
+}

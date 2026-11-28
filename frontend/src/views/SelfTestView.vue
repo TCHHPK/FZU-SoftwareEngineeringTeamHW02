@@ -1,14 +1,9 @@
 <template>
   <div class="page">
-    <div class="page-head">
-      <h2>智能自测</h2>
-      <el-tag v-if="USE_MOCK" type="warning" size="small">
-        模拟数据（后端接口上线后把 USE_MOCK 改成 false）
-      </el-tag>
-    </div>
-    <p class="hint">
-      选一份已整理好的课件，系统出题；交卷后逐题显示对错、正确答案、解析和出处页码。
-    </p>
+    <PageHeader
+      title="智能自测"
+      subtitle="选一份已整理好的课件，系统按你选的题型与题量出题；交卷后逐题对照我的答案与正确答案。"
+    />
 
     <!-- 第一步：选任务、组卷 -->
     <el-card v-if="!paper" class="glass-card" shadow="never">
@@ -29,67 +24,158 @@
           </el-select>
         </el-form-item>
 
+        <el-form-item label="题型">
+          <el-checkbox-group v-model="questionTypes">
+            <el-checkbox value="single">单选题</el-checkbox>
+            <el-checkbox value="judge">判断题</el-checkbox>
+          </el-checkbox-group>
+        </el-form-item>
+
         <el-form-item label="题量">
           <el-select v-model="questionCount" style="width: 120px;">
             <el-option :value="3" label="3 题" />
             <el-option :value="5" label="5 题" />
+            <el-option :value="8" label="8 题" />
           </el-select>
         </el-form-item>
 
         <el-form-item>
-          <el-button type="primary" :loading="creating" @click="createTest">生成自测</el-button>
+          <el-button
+            type="primary"
+            :loading="creating"
+            :disabled="questionTypes.length === 0"
+            @click="createTest"
+          >生成自测</el-button>
+          <span v-if="questionTypes.length === 0" class="form-tip">至少选一种题型</span>
         </el-form-item>
       </el-form>
 
-      <el-alert
+      <EmptyState
         v-if="!loadingSessions && sessions.length === 0"
-        type="warning"
-        :closable="false"
-        show-icon
-        title="还没有已完成的整理任务"
-        description="先到「上传课件」上传并整理一份课件，再来做自测。"
-      />
+        state="empty"
+        text="还没有已完成的整理任务：先到「上传课件」上传并整理一份课件，再来做自测"
+      >
+        <el-button type="primary" @click="router.push('/upload')">去上传课件</el-button>
+      </EmptyState>
     </el-card>
 
-    <!-- 第二步：答题 -->
+    <!-- 第二步：答题（左侧答题卡 + 右侧题目） -->
     <el-card v-else-if="!result" class="glass-card" shadow="never">
-      <div class="paper-head">
-        <span>第 {{ currentIndex + 1 }} / {{ paper.items.length }} 题</span>
-        <el-tag v-if="currentItem.knowledge_name" type="info" size="small">
-          {{ currentItem.knowledge_name }}
-        </el-tag>
-      </div>
+      <div class="paper-layout">
+        <!-- 答题卡 -->
+        <aside class="sheet">
+          <div class="sheet__title">
+            答题卡
+            <span class="sheet__count">已答 {{ answeredCount }} / {{ paper.items.length }}</span>
+          </div>
+          <div class="sheet__grid">
+            <button
+              v-for="(item, i) in paper.items"
+              :key="item.item_id"
+              type="button"
+              class="sheet__cell"
+              :class="{
+                'is-done': !!answers[i],
+                'is-active': i === currentIndex
+              }"
+              :title="`第 ${i + 1} 题${answers[i] ? '（已答）' : '（未答）'}`"
+              @click="currentIndex = i"
+            >{{ i + 1 }}</button>
+          </div>
+          <div class="sheet__legend">
+            <span class="legend-dot is-done" />已答
+            <span class="legend-dot is-blank" />未答
+          </div>
+        </aside>
 
-      <div class="stem">{{ currentItem.stem }}</div>
+        <!-- 题目 -->
+        <section class="paper-main">
+          <div class="paper-head">
+            <span>第 {{ currentIndex + 1 }} / {{ paper.items.length }} 题</span>
+            <div class="paper-head__tags">
+              <el-tag size="small" type="info">
+                {{ currentItem.question_type === 'judge' ? '判断题' : '单选题' }}
+              </el-tag>
+              <el-tag v-if="currentItem.knowledge_name" type="info" size="small">
+                {{ currentItem.knowledge_name }}
+              </el-tag>
+              <!-- 入口 ②：答题时就能看出处（不必等交卷） -->
+              <el-tag
+                v-if="currentItem.evidence_page || currentItem.evidence_chunk_key"
+                type="info"
+                size="small"
+                class="evidence-trigger"
+                role="button"
+                tabindex="0"
+                @click="openItemEvidence(currentItem)"
+                @keydown.enter.prevent="openItemEvidence(currentItem)"
+              >
+                出处：第 {{ currentItem.evidence_page }} 页
+              </el-tag>
+            </div>
+          </div>
 
-      <el-radio-group v-model="answers[currentIndex]" class="options">
-        <el-radio
-          v-for="opt in optionsOf(currentItem)"
-          :key="opt.value"
-          :label="opt.value"
-          :value="opt.value"
-          border
-        >
-          {{ opt.label }}
-        </el-radio>
-      </el-radio-group>
+          <div class="stem">{{ currentItem.stem }}</div>
 
-      <div class="actions">
-        <el-button :disabled="currentIndex === 0" @click="currentIndex--">上一题</el-button>
-        <el-button
-          v-if="currentIndex < paper.items.length - 1"
-          type="primary"
-          @click="currentIndex++"
-        >下一题</el-button>
-        <el-button v-else type="success" :loading="submitting" @click="submit">交卷</el-button>
+          <el-radio-group v-model="answers[currentIndex]" class="options">
+            <el-radio
+              v-for="opt in optionsOf(currentItem)"
+              :key="opt.value"
+              :label="opt.value"
+              :value="opt.value"
+              border
+            >
+              {{ opt.label }}
+            </el-radio>
+          </el-radio-group>
+
+          <div class="actions">
+            <el-button :disabled="currentIndex === 0" @click="currentIndex--">上一题</el-button>
+            <el-button
+              v-if="currentIndex < paper.items.length - 1"
+              type="primary"
+              @click="currentIndex++"
+            >下一题</el-button>
+            <el-button
+              v-else
+              type="success"
+              :loading="submitting"
+              :disabled="answeredCount < paper.items.length"
+              @click="submit"
+            >交卷</el-button>
+            <el-button
+              v-if="answeredCount < paper.items.length"
+              text
+              type="primary"
+              @click="jumpToFirstUnanswered"
+            >跳到未答题</el-button>
+          </div>
+        </section>
       </div>
     </el-card>
 
-    <!-- 第三步：批改结果 -->
+    <!-- 第三步：批改结果 + 逐题对照 -->
     <el-card v-else class="glass-card" shadow="never">
       <div class="score-line">
         得分 <b>{{ result.score }}</b> / 100
-        <span class="score-sub">答对 {{ result.correct_count }} 题，答错 {{ result.wrong_count }} 题</span>
+        <span class="score-sub">
+          答对 {{ result.correct_count }} 题，答错 {{ result.wrong_count }} 题
+        </span>
+      </div>
+
+      <el-alert
+        v-if="shortfallText"
+        type="warning"
+        :closable="false"
+        show-icon
+        :title="shortfallText"
+        description="后端按可用知识点出了实际题数，未静默改写你要的题量（A32 修复口径）。"
+        style="margin-bottom: 16px;"
+      />
+
+      <div class="compare-head">
+        <span>逐题对照</span>
+        <span class="compare-head__tip">同一题内并列显示「我的答案」与「正确答案」</span>
       </div>
 
       <div v-for="(item, i) in result.items" :key="item.item_id" class="result-item">
@@ -98,19 +184,43 @@
             {{ item.is_correct ? '答对' : '答错' }}
           </el-tag>
           <span>第 {{ i + 1 }} 题</span>
-          <el-tag v-if="item.evidence_page" type="info" size="small">
+          <!-- 入口 ②：点出处标签打开抽屉。自测题只存了 chunk_key 与页码，没有原句，所以抽屉里不高亮 -->
+          <el-tag
+            v-if="item.evidence_page || item.evidence_chunk_key"
+            type="info"
+            size="small"
+            class="evidence-trigger"
+            role="button"
+            tabindex="0"
+            @click="openItemEvidence(item)"
+            @keydown.enter.prevent="openItemEvidence(item)"
+          >
             出处：第 {{ item.evidence_page }} 页
           </el-tag>
         </div>
 
         <div class="result-stem">{{ stemOf(item.item_id) }}</div>
-        <div class="result-answer">正确答案：<b>{{ item.correct_answer }}</b></div>
+
+        <div class="result-answers">
+          <div class="answer-cell" :class="item.is_correct ? 'is-right' : 'is-wrong'">
+            <span class="answer-cell__label">我的答案</span>
+            <b>{{ myAnswerOf(item.item_id) }}</b>
+          </div>
+          <div class="answer-cell is-correct">
+            <span class="answer-cell__label">正确答案</span>
+            <b>{{ item.correct_answer }}</b>
+          </div>
+        </div>
+
         <div class="result-analysis">{{ item.analysis || '（后端未返回解析）' }}</div>
       </div>
 
       <div class="actions">
         <el-button type="primary" @click="reset">再测一次</el-button>
-        <el-button @click="router.push('/wrong-book')">去错题本</el-button>
+        <el-button type="success" plain @click="router.push('/wrong-book')">去错题本</el-button>
+        <el-button @click="router.push({ path: '/review-pack', query: { session: sessionId } })">
+          生成复习包
+        </el-button>
       </div>
     </el-card>
   </div>
@@ -121,9 +231,18 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import http from '@/utils/http'
+import PageHeader from '@/components/PageHeader.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import { openEvidence } from '@/utils/evidenceBus'
 
-// ⚠️ 后端接口上线后，把这里改成 false 即可切到真实接口
-const USE_MOCK = false
+// 题目只带 evidence_chunk_key / evidence_page 两个平铺字段，
+// 抽屉认的是 evidence 对象，这里转一道，页面别处不用改。
+function openItemEvidence(item) {
+  openEvidence({
+    chunk_key: item?.evidence_chunk_key || '',
+    page_num: item?.evidence_page ?? null
+  })
+}
 
 const router = useRouter()
 
@@ -131,28 +250,35 @@ const sessions = ref([])
 const loadingSessions = ref(false)
 const sessionId = ref(null)
 const questionCount = ref(5)
+// 题型：与契约 SelfTestCreate.question_types 一致（single | judge）
+const questionTypes = ref(['single'])
 
 const creating = ref(false)
 const submitting = ref(false)
 
-const paper = ref(null) // 取卷结果：{ test_id, items: [...] }
+const paper = ref(null) // 取卷结果：{ test_id, status, target_count, actual_count, shortfall, items }
 const currentIndex = ref(0)
 const answers = reactive([]) // 与 paper.items 一一对应
 const result = ref(null) // 交卷结果：{ score, correct_count, wrong_count, items }
 
 const currentItem = computed(() =>
-  paper.value ? paper.value.items[currentIndex.value] : {}
+  paper.value ? (paper.value.items[currentIndex.value] || {}) : {}
 )
+
+const answeredCount = computed(() => answers.filter(a => !!a).length)
+
+// A32：题数不足时不再静默改写，后端用 target/actual/shortfall 三个字段标明
+const shortfallText = computed(() => {
+  const p = paper.value
+  if (!p || !p.shortfall) return ''
+  return `你要 ${p.target_count || p.question_count} 题，实际出了 ${p.actual_count || p.items?.length || 0} 题（知识点不足）`
+})
 
 onMounted(loadSessions)
 
 async function loadSessions() {
   loadingSessions.value = true
   try {
-    if (USE_MOCK) {
-      sessions.value = MOCK_SESSIONS
-      return
-    }
     const list = await http.get('/sessions')
     // 只有整理完成（success / partial）的任务才能做自测
     sessions.value = (list || []).filter(s => ['success', 'partial'].includes(s.status))
@@ -165,35 +291,33 @@ async function loadSessions() {
 
 async function createTest() {
   if (!sessionId.value) return ElMessage.warning('请先选择一个整理任务')
+  if (questionTypes.value.length === 0) return ElMessage.warning('至少选一种题型')
+
   creating.value = true
   try {
-    if (USE_MOCK) {
-      paper.value = {
-        test_id: 1,
-        items: MOCK_ITEMS.slice(0, questionCount.value)
-      }
-    } else {
-      // 组卷：POST /api/self-tests → 拿 test_id
-      const created = await http.post('/self-tests', {
-        session_id: sessionId.value,
-        question_count: questionCount.value,
-        scope_text: ''
-      })
-      // 取卷：GET /api/self-tests/{id}（答案不下发）
-      // 后端是异步出题（接口先返回 draft），这里轮询到 ready 为止，最多等 20 秒
+    // 组卷：POST /api/self-tests → 立刻返回 test_id（出题在后台跑）
+    const created = await http.post('/self-tests', {
+      session_id: sessionId.value,
+      question_count: questionCount.value,
+      question_types: questionTypes.value,
+      scope_text: ''
+    })
+    // 取卷：GET /api/self-tests/{id}（答案不下发），轮询到 ready 为止，最多等 20 秒
+    paper.value = await http.get(`/self-tests/${created.test_id}`)
+    let tries = 0
+    while (!['ready', 'graded', 'failed'].includes(paper.value?.status) && tries < 40) {
+      await new Promise(resolve => setTimeout(resolve, 500))
       paper.value = await http.get(`/self-tests/${created.test_id}`)
-      let tries = 0
-      while (!['ready', 'graded', 'failed'].includes(paper.value?.status) && tries < 40) {
-        await new Promise(resolve => setTimeout(resolve, 500))
-        paper.value = await http.get(`/self-tests/${created.test_id}`)
-        tries += 1
-      }
-      if (paper.value?.status === 'failed') {
-        throw new Error(paper.value.error_message || '出题失败，请重新组卷')
-      }
-      if (!paper.value?.items?.length) {
-        throw new Error('题目还在生成中，请稍后重试')
-      }
+      tries += 1
+    }
+    if (paper.value?.status === 'failed') {
+      throw new Error(paper.value.error_message || '出题失败，请重新组卷')
+    }
+    if (!paper.value?.items?.length) {
+      throw new Error('题目还在生成中，请稍后重试')
+    }
+    if (paper.value.shortfall) {
+      ElMessage.warning(shortfallText.value)
     }
 
     currentIndex.value = 0
@@ -225,51 +349,41 @@ function optionsOf(item) {
   })
 }
 
+function jumpToFirstUnanswered() {
+  const i = answers.findIndex(a => !a)
+  if (i >= 0) currentIndex.value = i
+}
+
 async function submit() {
-  if (answers.some(a => !a)) {
+  if (answeredCount.value < paper.value.items.length) {
     return ElMessage.warning('还有题目没作答，先补全再交卷')
   }
   submitting.value = true
   try {
-    if (USE_MOCK) {
-      result.value = gradeLocally(paper.value.items, answers)
-    } else {
-      // 交卷：POST /api/self-tests/{id}/submit
-      result.value = await http.post(`/self-tests/${paper.value.test_id}/submit`, {
-        answers: paper.value.items.map((item, i) => ({
-          item_id: item.item_id,
-          answer: answers[i]
-        }))
-      })
-    }
+    // 交卷：POST /api/self-tests/{id}/submit
+    // A30：仅 ready 判分；submitted 冲突返回 409，graded 幂等返回原判分结果
+    result.value = await http.post(`/self-tests/${paper.value.test_id}/submit`, {
+      answers: paper.value.items.map((item, i) => ({
+        item_id: item.item_id,
+        answer: answers[i]
+      }))
+    })
     ElMessage.success('交卷成功')
   } catch (e) {
-    ElMessage.error('交卷失败：' + (e?.message || '网络错误'))
+    const msg = String(e?.message || '')
+    if (e?.response?.status === 409 || msg.includes('冲突') || msg.includes('状态')) {
+      ElMessage.warning('这张卷已交过或仍在判分，请刷新取回原判分结果')
+    }
   } finally {
     submitting.value = false
   }
 }
 
-// 模拟批改：真实环境由后端判分，这里只用于本地预览
-function gradeLocally(items, ans) {
-  const graded = items.map((item, i) => {
-    const ok = String(ans[i]).trim().toUpperCase() === String(item.answer).trim().toUpperCase()
-    return {
-      item_id: item.item_id,
-      is_correct: ok,
-      correct_answer: item.answer,
-      analysis: item.analysis,
-      evidence_page: item.evidence_page
-    }
-  })
-  const correct = graded.filter(g => g.is_correct).length
-  return {
-    score: Math.round((correct / graded.length) * 100),
-    correct_count: correct,
-    total: graded.length,
-    wrong_count: graded.length - correct,
-    items: graded
-  }
+// 逐题对照用：取我在卷面上的作答（交卷后后端不回传我的答案，从前端 answers 取）
+function myAnswerOf(itemId) {
+  const i = paper.value?.items?.findIndex(x => x.item_id === itemId) ?? -1
+  if (i < 0) return '未作答'
+  return answers[i] || '未作答'
 }
 
 function stemOf(itemId) {
@@ -281,129 +395,151 @@ function reset() {
   paper.value = null
   result.value = null
   currentIndex.value = 0
+  answers.length = 0
 }
-
-// ---------- 以下为模拟数据，后端接口上线后可删掉 ----------
-const MOCK_SESSIONS = [
-  { session_id: 8, course_name: '软件工程', source_file: '9_副本.pdf', status: 'success' }
-]
-
-const MOCK_ITEMS = [
-  {
-    item_id: 11,
-    seq: 1,
-    question_type: 'single',
-    stem: '关于「构件」与「对象」的区别，下列说法正确的是？',
-    options: [
-      'A 构件是运行时实例，对象是可部署单元',
-      'B 构件是可部署单元，对象是运行时实例',
-      'C 两者没有区别，只是叫法不同',
-      'D 构件只能包含一个对象'
-    ],
-    knowledge_name: '构件与对象的区别',
-    answer: 'B',
-    analysis: '构件是可独立部署的单元；对象是运行时创建的实例，构件通过接口对外提供服务。',
-    evidence_page: 5
-  },
-  {
-    item_id: 12,
-    seq: 2,
-    question_type: 'judge',
-    stem: '「一个构件只能提供一个接口」——这个说法对吗？',
-    knowledge_name: '构件接口',
-    answer: '错',
-    analysis: '一个构件可以提供多个接口，接口是构件对外服务的契约。',
-    evidence_page: 6
-  },
-  {
-    item_id: 13,
-    seq: 3,
-    question_type: 'single',
-    stem: '下列哪一项最符合「开闭原则」的含义？',
-    options: [
-      'A 对扩展开放，对修改关闭',
-      'B 对修改开放，对扩展关闭',
-      'C 所有代码都必须公开',
-      'D 模块之间不允许依赖'
-    ],
-    knowledge_name: '开闭原则',
-    answer: 'A',
-    analysis: '开闭原则要求软件实体对扩展开放、对修改关闭，通过抽象与多态实现。',
-    evidence_page: 12
-  },
-  {
-    item_id: 14,
-    seq: 4,
-    question_type: 'judge',
-    stem: '「构件必须通过明确定义的接口对外提供服务」——这个说法对吗？',
-    knowledge_name: '构件接口',
-    answer: '对',
-    analysis: '构件通过接口（提供接口 / 需求接口）与外界交互，接口是构件的对外契约。',
-    evidence_page: 7
-  },
-  {
-    item_id: 15,
-    seq: 5,
-    question_type: 'single',
-    stem: '构件级设计的主要产出是什么？',
-    options: [
-      'A 需求规格说明书',
-      'B 构件图、接口描述与构件级设计类图',
-      'C 项目进度计划',
-      'D 用户手册'
-    ],
-    knowledge_name: '构件级设计',
-    answer: 'B',
-    analysis: '构件级设计细化设计模型，产出构件、接口、部署关系等设计制品。',
-    evidence_page: 3
-  }
-]
 </script>
 
 <style scoped>
 .page {
-  max-width: 860px;
+  max-width: 980px;
   margin: 0 auto;
-  padding: 24px 20px 40px;
+  padding: var(--space-6) var(--space-5) var(--space-10);
 }
 
-.page-head {
+.form-tip {
+  margin-left: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
+}
+
+/* —— 答题区两栏 —— */
+.paper-layout {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .paper-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* —— 答题卡 —— */
+.sheet {
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: var(--color-bg-elevated);
+}
+
+.sheet__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-3);
+}
+
+.sheet__count {
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.sheet__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: var(--space-2);
+}
+
+.sheet__cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-regular);
+  font-size: var(--font-size-base);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.sheet__cell:hover {
+  border-color: var(--color-primary-light);
+}
+
+.sheet__cell.is-done {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-bg-elevated);
+}
+
+.sheet__cell.is-active {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 1px;
+}
+
+.sheet__legend {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
 }
 
-.page-head h2 {
-  margin: 0;
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-full);
+  display: inline-block;
 }
 
-.hint {
-  color: #606266;
-  font-size: 13px;
-  margin: 6px 0 18px;
+.legend-dot.is-done {
+  background: var(--color-primary);
+}
+
+.legend-dot.is-blank {
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+}
+
+/* —— 题目区 —— */
+.paper-main {
+  min-width: 0;
 }
 
 .paper-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
-  color: #606266;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  color: var(--color-text-regular);
+}
+
+.paper-head__tags {
+  display: flex;
+  gap: var(--space-2);
 }
 
 .stem {
-  font-size: 16px;
+  font-size: var(--font-size-md);
   line-height: 1.7;
-  margin-bottom: 18px;
-  color: #303133;
+  margin-bottom: var(--space-5);
+  color: var(--color-text-primary);
 }
 
 .options {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .options :deep(.el-radio) {
@@ -411,58 +547,114 @@ const MOCK_ITEMS = [
 }
 
 .actions {
-  margin-top: 24px;
+  margin-top: var(--space-6);
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
+/* —— 结果区 —— */
 .score-line {
-  font-size: 18px;
-  margin-bottom: 20px;
+  font-size: var(--font-size-lg);
+  margin-bottom: var(--space-5);
 }
 
 .score-line b {
-  font-size: 26px;
-  color: #409eff;
+  font-size: var(--font-size-title);
+  color: var(--color-primary);
 }
 
 .score-sub {
-  margin-left: 16px;
-  color: #909399;
-  font-size: 13px;
+  margin-left: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.compare-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.compare-head__tip {
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  color: var(--color-text-secondary);
 }
 
 .result-item {
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  background: rgba(255, 255, 255, 0.35);
-  border-radius: 10px;
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
+  background: var(--color-bg-glass-strong);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
 }
 
 .result-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-  color: #606266;
-  font-size: 13px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
 }
 
 .result-stem {
-  color: #303133;
-  margin-bottom: 6px;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-2);
   line-height: 1.6;
 }
 
-.result-answer {
-  color: #303133;
-  margin-bottom: 4px;
+.result-answers {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+}
+
+.answer-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-light);
+  font-size: var(--font-size-base);
+  color: var(--color-text-primary);
+}
+
+.answer-cell__label {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.answer-cell.is-right {
+  border-color: var(--color-success);
+}
+
+.answer-cell.is-wrong {
+  border-color: var(--color-danger);
+}
+
+.answer-cell.is-wrong b {
+  color: var(--color-danger);
+}
+
+.answer-cell.is-correct {
+  border-color: var(--color-success);
+  background: var(--color-bg-elevated);
+}
+
+.answer-cell.is-correct b {
+  color: var(--color-success);
 }
 
 .result-analysis {
-  color: #606266;
-  font-size: 13px;
+  color: var(--color-text-regular);
+  font-size: var(--font-size-sm);
   line-height: 1.7;
 }
 </style>

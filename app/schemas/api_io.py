@@ -226,6 +226,10 @@ class SelfTestCreate(BaseModel):
 
     session_id: int = Field(gt=0)
     question_count: int = Field(default=5, ge=1, le=20)
+    # 题型（陈瑀涵 v1.3 新增）：single=单选、judge=判断。
+    # 默认单选，老前端不传这个字段行为不变。
+    question_types: list[Literal["single", "judge"]] = Field(
+        default_factory=lambda: ["single"], min_length=1, max_length=2)
     scope_text: str = Field(default="", max_length=200)
 
 

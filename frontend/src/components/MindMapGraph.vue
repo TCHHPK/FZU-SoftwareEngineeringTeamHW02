@@ -45,7 +45,7 @@
             <path v-for="edge in graph.edges" :key="edge.id" :d="edge.path"
               fill="none" stroke="#9eb9d6" stroke-width="2" stroke-linecap="round" />
             <g v-for="node in graph.nodes" :key="node.id"
-              class="mindmap-node" :class="{ selected: selectedId === node.id }"
+              class="mindmap-node" :class="{ selected: selectedId === node.id, focused: focusedId === node.id }"
               :transform="`translate(${node.x} ${node.y})`"
               tabindex="0" role="button"
               :aria-label="`选择节点：${node.name}`"
@@ -54,6 +54,9 @@
               @keydown.enter.prevent="selectNode(node)"
               @keydown.space.prevent="selectNode(node)"
             >
+              <rect v-if="focusedId === node.id" class="focus-ring"
+                x="-7" y="-45" :width="node.width + 14" :height="node.height + 14" rx="18"
+                fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="7 5" />
               <rect x="0" y="-38" :width="node.width" :height="node.height" rx="13"
                 :fill="selectedId === node.id ? '#e9f3ff' : '#fff'"
                 :stroke="selectedId === node.id ? '#409eff' : '#d6e3f0'"
@@ -112,9 +115,13 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { layoutMindmap, normalizeMindmap } from '@/utils/mindmap'
 
 const props = defineProps({
-  tree: { type: [Object, Array], default: null }
+  tree: { type: [Object, Array], default: null },
+  // 外部指定要定位的节点 id（例如从结果页某条知识点跳进来）。
+  // 命中时会自动展开其祖先路径、居中并高亮，不改动任何节点数据。
+  focusNodeId: { type: String, default: '' }
 })
 const emit = defineEmits(['select'])
+const focusedId = ref('')
 const normalized = computed(() => normalizeMindmap(props.tree))
 const collapsedIds = ref(new Set())
 const selectedId = ref(null)
@@ -134,7 +141,53 @@ function clipText(text, max) {
 }
 function selectNode(node) {
   selectedId.value = node.id
+  focusedId.value = '' // 手动点选即视为放下「定位」标记
   emit('select', node)
+}
+
+/** 在归一化后的树上找目标节点的祖先路径（含自身），找不到返回 null。 */
+function findPath(root, targetId, trail = []) {
+  if (!root) return null
+  const path = [...trail, root.id]
+  if (root.id === targetId) return path
+  for (const child of root.children || []) {
+    const found = findPath(child, targetId, path)
+    if (found) return found
+  }
+  return null
+}
+
+/** 把节点中心移到视口中央，保留当前缩放比例。 */
+function centerOn(node) {
+  const { width, height } = viewport.value
+  offset.value = {
+    x: width / 2 - (node.x + node.width / 2) * scale.value,
+    y: height / 2 - node.y * scale.value
+  }
+}
+
+/**
+ * 定位到指定节点：先展开祖先路径（折叠状态下目标可能在不可见分支里），
+ * 再等布局重算完，居中并高亮。目标不在当前树里就安静地什么都不做。
+ */
+function focusNode(id) {
+  const target = String(id || '')
+  if (!target) return
+  const path = findPath(normalized.value, target)
+  if (!path) return
+
+  const nextCollapsed = new Set(collapsedIds.value)
+  path.forEach((nodeId) => nextCollapsed.delete(nodeId))
+  collapsedIds.value = nextCollapsed
+
+  nextTick(() => {
+    const node = graph.value.nodes.find((item) => item.id === target)
+    if (!node) return
+    centerOn(node)
+    selectedId.value = node.id
+    focusedId.value = node.id
+    emit('select', node)
+  })
 }
 function toggleNode(node) {
   const updated = new Set(collapsedIds.value)
@@ -200,13 +253,24 @@ function onResize() {
     height: Math.max(300, stageRef.value.clientHeight)
   }
   fitView()
+  // 容器尺寸变化会重置视口，若此时正定位着某节点，把它重新拉回中央
+  if (focusedId.value) {
+    const node = graph.value.nodes.find((item) => item.id === focusedId.value)
+    if (node) centerOn(node)
+  }
 }
 watch(normalized, (root) => {
   collapsedIds.value = new Set()
   selectedId.value = root?.id ?? null
+  focusedId.value = ''
   if (root) emit('select', root)
   nextTick(fitView)
+  // 换了树但外部仍指定着定位目标：重新定位一次（fitView 之后再执行，避免被覆盖）
+  if (props.focusNodeId) nextTick(() => focusNode(props.focusNodeId))
 }, { immediate: true })
+watch(() => props.focusNodeId, (id) => {
+  if (id) focusNode(id)
+})
 onMounted(() => {
   observer = new ResizeObserver(onResize)
   if (stageRef.value) observer.observe(stageRef.value)
@@ -231,6 +295,13 @@ onUnmounted(() => observer?.disconnect())
 .mindmap-svg { width: 100%; height: 100%; display: block; user-select: none; }
 .mindmap-node { cursor: pointer; outline: none; }
 .mindmap-node:focus-visible rect:first-child { stroke: #287fdc; stroke-width: 3; }
+/* 定位高亮：虚线框缓慢流动，一眼能看出「就是这个节点」 */
+/* SVG 的 stroke 属性不认 CSS 变量，颜色放样式表里取令牌 */
+.mindmap-node.focused .focus-ring { stroke: var(--color-warning, var(--cn-color-warning, #f59e0b)); animation: focus-marquee 1.1s linear infinite; }
+@keyframes focus-marquee { to { stroke-dashoffset: -24; } }
+@media (prefers-reduced-motion: reduce) {
+  .mindmap-node.focused .focus-ring { animation: none; }
+}
 .collapse-icon { cursor: pointer; }
 .canvas-hint { position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: #95a6b8; pointer-events: none; }
 .mindmap-detail { padding: 24px 20px; border-left: 1px solid #e2eaf4; background: #fcfdff; overflow-wrap: anywhere; }

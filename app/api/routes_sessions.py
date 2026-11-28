@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import sqlite3
+import json
 import traceback
 from urllib.parse import quote
 
@@ -74,6 +75,12 @@ def run_session_task(session_id: int) -> None:
         detail = f"{type(exc).__name__}: {exc}"
         traceback.print_exc()
         try:
+            with business_db() as trace_conn:
+                pipeline.ProgressReporter(trace_conn, session_id).report(
+                    100, "整理失败", stage="整理失败", status="failed")
+        except Exception:
+            pass
+        try:
             with business_db() as conn:
                 repo.update_session(conn, session_id, status="failed", progress=100,
                                     stage_message="整理失败", error_message=detail[:500])
@@ -130,6 +137,28 @@ def get_session(session_id: int, user: CurrentUser, conn: DbDep) -> Envelope:
     row = _own_session(conn, session_id, int(user["user_id"]))
     row["note_count"] = len(repo.list_notes(conn, session_id))
     return Envelope(data=_session_out(row).model_dump())
+
+
+@router.get("/{session_id}/trace", response_model=Envelope, summary="整理执行轨迹")
+def get_trace(session_id: int, user: CurrentUser, conn: DbDep) -> Envelope:
+    _own_session(conn, session_id, int(user["user_id"]))
+    try:
+        rows = conn.execute("""SELECT seq,stage,status,message,detail_json,started_at,ended_at
+            FROM session_traces WHERE session_id=? ORDER BY seq,trace_id""", (session_id,)).fetchall()
+    except sqlite3.OperationalError as exc:
+        if "no such table: session_traces" not in str(exc):
+            raise
+        raise HTTPException(503, "执行轨迹尚未就绪，请先完成迁移003") from exc
+    items = []
+    for row in rows:
+        item = dict(row)
+        try:
+            detail = json.loads(item.pop("detail_json") or "{}")
+        except (TypeError, ValueError):
+            detail = {}
+        item["detail"] = detail if isinstance(detail, dict) else {}
+        items.append(item)
+    return Envelope(data={"items": items})
 
 
 @router.get("/{session_id}/result", response_model=Envelope, summary="整理结果")

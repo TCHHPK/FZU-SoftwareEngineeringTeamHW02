@@ -1,0 +1,63 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.14, pytest-8.3.4, pluggy-1.7.0 -- C:\Users\xiaoy\OneDrive\Desktop\���������Ŷ���ҵ\���Ĵ�������ҵ\������¼\venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\xiaoy\OneDrive\Desktop\���������Ŷ���ҵ\���Ĵ�������ҵ\�¬r��������֤
+configfile: pytest.ini
+plugins: anyio-4.8.0
+collecting ... collected 40 items
+
+tests/test_cyh_beta.py::test_invalid_types[types0] PASSED                [  2%]
+tests/test_cyh_beta.py::test_invalid_types[types1] PASSED                [  5%]
+tests/test_cyh_beta.py::test_invalid_types[judge] PASSED                 [  7%]
+tests/test_cyh_beta.py::test_invalid_count[0] PASSED                     [ 10%]
+tests/test_cyh_beta.py::test_invalid_count[21] PASSED                    [ 12%]
+tests/test_cyh_beta.py::test_invalid_count[True] PASSED                  [ 15%]
+tests/test_cyh_beta.py::test_invalid_count[1.5] PASSED                   [ 17%]
+tests/test_cyh_beta.py::test_judge_and_shortfall PASSED                  [ 20%]
+tests/test_cyh_beta.py::test_dedup_and_filter PASSED                     [ 22%]
+tests/test_cyh_beta.py::test_wrong_knowledge_binding PASSED              [ 25%]
+tests/test_cyh_beta.py::test_db_checks_session_scope PASSED              [ 27%]
+tests/test_cyh_beta.py::test_trace_order_restart_and_private_detail PASSED [ 30%]
+tests/test_cyh_beta.py::test_trace_failure_is_side_channel PASSED        [ 32%]
+tests/test_cyh_beta.py::test_trace_does_not_commit_outer_transaction PASSED [ 35%]
+tests/test_cyh_beta.py::test_failed_trace_does_not_change_session_state PASSED [ 37%]
+tests/test_cyh_beta.py::test_trace_http_auth_order_bad_detail PASSED     [ 40%]
+tests/test_cyh_beta.py::test_note_complete_has_real_trace PASSED         [ 42%]
+tests/test_cyh_beta.py::test_judge_separate_denominators PASSED          [ 45%]
+tests/test_cyh_beta.py::test_judge_partial_output_excludes_entire_metric PASSED [ 47%]
+tests/test_cyh_beta.py::test_judge_fabricated_evidence_rejected PASSED   [ 50%]
+tests/test_cyh_beta.py::test_empty_context_zero_and_refusal_null PASSED  [ 52%]
+tests/test_cyh_beta.py::test_eval_dataset_validation_and_no_key PASSED   [ 55%]
+tests/test_cyh_beta.py::test_qa_observer_is_actual_search PASSED         [ 57%]
+tests/test_cyh_beta.py::test_integration_judge_scoring[A-B-False] PASSED [ 60%]
+tests/test_cyh_beta.py::test_integration_judge_scoring[B-A-False] PASSED [ 62%]
+tests/test_cyh_beta.py::test_integration_judge_scoring[A-\u6b63\u786e-True] PASSED [ 65%]
+tests/test_cyh_beta.py::test_integration_judge_scoring[B-\u9519\u8bef-True] PASSED [ 67%]
+tests/test_cyh_beta.py::test_integration_judge_scoring[A-\u80e1\u4e71-False] PASSED [ 70%]
+tests/test_cyh_beta.py::test_integration_judge_scoring[\u80e1\u4e71-\u80e1\u4e71-False] PASSED [ 72%]
+tests/test_cyh_beta.py::test_integration_shortfall PASSED                [ 75%]
+tests/test_cyh_beta.py::test_multiple_knowledge_points_share_one_chunk PASSED [ 77%]
+tests/test_cyh_beta.py::test_cases_use_pdf_and_actual_retrieval PASSED   [ 80%]
+tests/test_agent_quiz.py::test_accepts_valid_item_and_strips_option_prefix PASSED [ 82%]
+tests/test_agent_quiz.py::test_drops_bad_items PASSED                    [ 85%]
+tests/test_agent_quiz.py::test_repairs_evidence_by_knowledge_name PASSED [ 87%]
+tests/test_agent_quiz.py::test_unavailable_when_no_key PASSED            [ 90%]
+tests/test_agent_quiz.py::test_unavailable_when_model_raises PASSED      [ 92%]
+tests/test_agent_pipeline.py::test_real_pipeline_filters_unverifiable_items PASSED [ 95%]
+tests/test_agent_pipeline.py::test_deduplicate_merges_points_and_evidence PASSED [ 97%]
+tests/test_agent_pipeline.py::test_evaluation_reports_coverage_and_unsupported_ratio PASSED [100%]
+
+============================== warnings summary ===============================
+tests/test_cyh_beta.py::test_eval_dataset_validation_and_no_key
+tests/test_cyh_beta.py::test_eval_dataset_validation_and_no_key
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+
+tests/test_cyh_beta.py::test_eval_dataset_validation_and_no_key
+tests/test_cyh_beta.py::test_eval_dataset_validation_and_no_key
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+
+tests/test_cyh_beta.py::test_eval_dataset_validation_and_no_key
+  <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 40 passed, 5 warnings in 1.80s ========================

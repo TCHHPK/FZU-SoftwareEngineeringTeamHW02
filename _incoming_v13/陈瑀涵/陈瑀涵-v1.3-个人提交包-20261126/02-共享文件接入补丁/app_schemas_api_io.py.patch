@@ -1,0 +1,10 @@
+--- a/app/schemas/api_io.py
++++ b/app/schemas/api_io.py
+@@ -225,6 +225,7 @@
+ 
+     session_id: int = Field(gt=0)
+     question_count: int = Field(default=5, ge=1, le=20)
++    question_types: list[Literal["single", "judge"]] = Field(default_factory=lambda: ["single"], min_length=1, max_length=2)
+     scope_text: str = Field(default="", max_length=200)
+ 
+ 

@@ -1,0 +1,21 @@
+章玲 Beta 提交包：契约补全版（2026-11-26）
+
+请使用本ZIP替代上一份；不要两包叠加应用。
+
+本次找到了冻结契约：docs/契约-v1.3.md；同时包含源码快照99ea0cc。
+已据此完成文字校对，保留冻结端点/字段/错误码，只修正一处示例时长合计，并附实现差异供徐张睿确认。
+新版评测脚本仍未交付：目前eval_agent.py没有--cases/-q/--limit和faithfulness/context recall，因此模型成绩仍待陈瑀涵接入后实测。
+
+你可以直接把这个ZIP发给徐张睿，并附上：
+“这是章玲的评测与文档更新包，已补上冻结契约校对。5份自编课件、20题标注及校验/旧格式导出代码已完成，10项工具测试通过。契约附录列了A30状态、Cookie鉴权和offset说明待主笔确认，未改冻结接口或业务代码。模型评测等陈瑀涵新版脚本接入后实测。”
+
+包内提交文件/与仓库路径相同；增量.patch基于99ea0cc源码快照，不再基于原1.2.0包。
+自己提交：在最新仓库检查未提交改动，git switch -c docs/eval-docs-zl；
+先git apply --check "解压后的增量.patch完整路径"，成功后再git apply同一路径。
+如果有冲突，交集成者逐段合并，不强制覆盖。
+自测：python scripts/eval_cases/validate.py
+      python -m unittest discover -s scripts/eval_cases -p "test_*.py" -v
+仅暂存包内24个文件；git diff --cached --stat检查后commit，再push该分支并开PR。
+不要提交.env、密码、密钥、storage，不直接合并主干。
+
+本版仍未推送、未部署、未跑模型；契约已经不缺了。

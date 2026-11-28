@@ -1,12 +1,10 @@
 <template>
-  <el-container style="height: 100vh;">
-    <!-- 左侧菜单栏（带毛玻璃特效） -->
-    <el-aside width="200px" class="glass-aside">
-      <div style="padding: 20px; font-weight: bold; font-size: 18px; color: #303133;">
-        课程笔记 Agent
-      </div>
-      
-      <el-menu router :default-active="$route.path" style="background: transparent; border-right: none;">
+  <el-container class="app-layout">
+    <!-- 左侧菜单栏 -->
+    <el-aside width="200px" class="app-aside">
+      <div class="app-brand">课程笔记 Agent</div>
+
+      <el-menu router :default-active="$route.path" class="app-menu">
         <el-menu-item v-if="features.upload !== false" index="/upload">上传课件</el-menu-item>
         <el-menu-item v-if="features.sessions !== false" index="/sessions">历史任务</el-menu-item>
         <el-menu-item v-if="features.self_test !== false" index="/self-tests">智能自测</el-menu-item>
@@ -16,12 +14,12 @@
     </el-aside>
 
     <!-- 右侧内容区 -->
-    <el-container>
-      <el-header style="display: flex; justify-content: flex-end; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.2); backdrop-filter: blur(5px);">
+    <el-container class="app-body">
+      <el-header class="app-header">
         <el-button link @click="handleLogout">退出登录</el-button>
       </el-header>
-      
-      <el-main>
+
+      <el-main class="app-main">
         <router-view />
       </el-main>
     </el-container>
@@ -41,10 +39,9 @@ onMounted(async () => {
   try {
     const res = await http.get('/meta')
     features.value = res?.features || {}
-    console.log('功能开关状态:', features.value)
   } catch (e) {
-    console.log('获取功能开关失败，默认全部显示')
-    features.value = { chat: true, sessions: true, upload: true } 
+    // 读取失败时默认全部显示，避免菜单缺失
+    features.value = { chat: true, sessions: true, upload: true, self_test: true, wrong_book: true }
   }
 })
 
@@ -61,10 +58,51 @@ async function handleLogout() {
 </script>
 
 <style scoped>
-/* 左侧菜单毛玻璃样式 */
-.glass-aside {
-  background: rgba(255, 255, 255, 0.4);
+.app-layout {
+  height: 100vh;
+}
+
+/* 左侧菜单栏：毛玻璃 + 令牌 */
+.app-aside {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-glass);
   backdrop-filter: blur(10px);
-  border-right: 1px solid rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: blur(10px);
+  border-right: 1px solid var(--color-bg-glass-strong);
+}
+
+.app-brand {
+  padding: var(--space-5);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.app-menu {
+  flex: 1;
+  background: transparent;
+  border-right: none;
+}
+
+.app-body {
+  background: transparent;
+}
+
+/* 顶部栏 */
+.app-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border-light);
+  background: var(--color-bg-glass);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+/* 内容区 */
+.app-main {
+  padding: var(--space-6);
+  overflow: auto;
 }
 </style>

@@ -1,0 +1,5 @@
+三个补丁基于原始v1.2源码，仅供共享文件所有者逐段评审。
+api_io补丁仅新增SelfTestCreate.question_types，不替换沈文驰已有v1.3模型。
+服务补丁包含题型透传、保留judge、A/B安全判分和A32字段。A32在最新main已有时不要重复应用。
+routes_self_test补丁仅向后台任务透传question_types。
+复现工程已应用这些补丁。个人生产覆盖目录不包含这些共享文件。

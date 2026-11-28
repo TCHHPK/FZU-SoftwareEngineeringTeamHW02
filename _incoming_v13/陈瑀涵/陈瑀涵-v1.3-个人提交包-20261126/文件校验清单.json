@@ -1,0 +1,1157 @@
+[
+  {
+    "path": "00-先看这里.txt",
+    "bytes": 3227,
+    "sha256": "3f548590d98a5a42c393fae6741786a0415235e45e1dc81d12a44e3cae4328a7"
+  },
+  {
+    "path": "01-个人代码/app/agents/pipeline.py",
+    "bytes": 29176,
+    "sha256": "83fc162d62bd15ef4ba2bc8390279237a8ea6c93dd7d17faa0836a60b6949c5c"
+  },
+  {
+    "path": "01-个人代码/app/agents/prompts/quiz_generate.txt",
+    "bytes": 1179,
+    "sha256": "2c5e4f4429cf4454cbfd248bf227ebc688a567483f237f78c528fdcdf1f60441"
+  },
+  {
+    "path": "01-个人代码/app/agents/quiz.py",
+    "bytes": 6167,
+    "sha256": "9135f531299a3a68b12ae5813287d43473c90383fffb45ae8521745b4f26b1e5"
+  },
+  {
+    "path": "01-个人代码/app/api/routes_sessions.py",
+    "bytes": 16561,
+    "sha256": "2891ea82edd8e0e7cf4315918da94e3e29a1b4c9aa68e8abde634522f516209c"
+  },
+  {
+    "path": "01-个人代码/scripts/eval_agent.py",
+    "bytes": 20435,
+    "sha256": "1d59823d755ff299b4a5903e85990ad929a618eda9b28f4b7ac118863fe5b1a8"
+  },
+  {
+    "path": "01-个人代码/scripts/verify_cyh_real_quiz.py",
+    "bytes": 1990,
+    "sha256": "eee46bb6d2af3404ae86e872419aac03474f178b9fa8f53c949e40b24527e1c0"
+  },
+  {
+    "path": "01-个人代码/tests/test_cyh_beta.py",
+    "bytes": 13648,
+    "sha256": "85e5ceb390fd1fcaa77a4f9a07ee8bfd5c1c0d58eb8d2c9937a2673d98eafa83"
+  },
+  {
+    "path": "02-共享文件接入补丁/app_api_routes_self_test.py.patch",
+    "bytes": 512,
+    "sha256": "9ebed387520dfe6f7a8f57219902bdf7a7049b817a7b42b74c3c129462529498"
+  },
+  {
+    "path": "02-共享文件接入补丁/app_schemas_api_io.py.patch",
+    "bytes": 357,
+    "sha256": "dc8ceee99dcb74e84443a36b1a98a8bd39a94e9444dafd07b6adec3ac58107d5"
+  },
+  {
+    "path": "02-共享文件接入补丁/app_services_quiz.py.patch",
+    "bytes": 4783,
+    "sha256": "6a7ea69a86dfb22d37c521c19c00eec4d0d70668d7a8b3546a79e7bf58e023ad"
+  },
+  {
+    "path": "02-共享文件接入补丁/合入说明.txt",
+    "bytes": 455,
+    "sha256": "56ec9993476b122f39d33a5b3b40cfe9689642033bda235a99c7c4b9def26c14"
+  },
+  {
+    "path": "03-交接与说明/向量检索调研结论.txt",
+    "bytes": 2679,
+    "sha256": "909f3d4ee3e69f58b4bc89426ff78c68958df632cb307b6a83d44268d6636894"
+  },
+  {
+    "path": "03-交接与说明/陈瑀涵-v1.3-交接单.html",
+    "bytes": 7703,
+    "sha256": "2c39d8bb5b0e55a128ccd1757341dcf43e5aaebc6025066260675ded51c01422"
+  },
+  {
+    "path": "03-交接与说明/陈瑀涵-v1.3-交接单.txt",
+    "bytes": 6650,
+    "sha256": "30fc9d57bb70801ae7c9f6bc666fbc2e0dc42c7951dddf1f36bc082323090ce6"
+  },
+  {
+    "path": "04-自测证据/FTS5本地基线.json",
+    "bytes": 422,
+    "sha256": "7ba85b3312171ee1e3b6f2d30a56076b86c9bdbba2c89f0a16a969e83c701ff2"
+  },
+  {
+    "path": "04-自测证据/专项回归日志.txt",
+    "bytes": 4823,
+    "sha256": "539c8e3b40fcfb71e51bb54b7bce73ee7d5584edf1efa85a08af605ce646b954"
+  },
+  {
+    "path": "04-自测证据/全量回归日志.txt",
+    "bytes": 864,
+    "sha256": "94162a2bf9031f42cd5eab6c435c85e4daa96474668f7dc554d1c273d25e30a6"
+  },
+  {
+    "path": "04-自测证据/学习闭环冒烟日志.txt",
+    "bytes": 1264,
+    "sha256": "0e0b8e185cad870023321496ec7520ee3f0ae0ab8ad92773e41aadf9b76293d0"
+  },
+  {
+    "path": "04-自测证据/材料核对记录.txt",
+    "bytes": 2623,
+    "sha256": "7db5f35cb43626567f94a298d753baffbb7635b4686402b36b2cf86506e506be"
+  },
+  {
+    "path": "04-自测证据/真实评测待配置记录.json",
+    "bytes": 1478,
+    "sha256": "3879bbd0fb86b1dd5b8d8b0bec5b88586caf0eda8a08081b6220e0fb532a1ac9"
+  },
+  {
+    "path": "04-自测证据/端到端冒烟日志.txt",
+    "bytes": 4482,
+    "sha256": "91a568f7ee8a81daa3619880c8ec278d89e938ed036d0f197d065653a9d82405"
+  },
+  {
+    "path": "04-自测证据/补丁复现核对.json",
+    "bytes": 264,
+    "sha256": "87e0e8abb3e676d51e45bbfe4b1954357d9d76eb26e82f1ae66cb3533d259bed"
+  },
+  {
+    "path": "04-自测证据/评测数据校验.json",
+    "bytes": 1411,
+    "sha256": "3eb88326ae816c41fb8f61f52195c379286f624bffcb5d3fe0e391607d378ada"
+  },
+  {
+    "path": "05-章玲评测集原件/documents.jsonl",
+    "bytes": 12853,
+    "sha256": "31e73df24d99362a2273b1128e6ab9abb9067298a9bcf5e9a2a7daac2f83419f"
+  },
+  {
+    "path": "05-章玲评测集原件/manifest.json",
+    "bytes": 371,
+    "sha256": "f7ebbc3763291d314df250817ec4462cae92d365ecedea8cec04d8e1b34ba0dd"
+  },
+  {
+    "path": "05-章玲评测集原件/qa.jsonl",
+    "bytes": 12587,
+    "sha256": "eabd1a7741a2d50426160d2db93ec9ceba3624f8abe45a5b8dccdf1c70084319"
+  },
+  {
+    "path": "05-章玲评测集原件/README.md",
+    "bytes": 4937,
+    "sha256": "9b6ec95b339b11b86baaffee399afe73fd836dbf3918379372ab0262686d833a"
+  },
+  {
+    "path": "05-章玲评测集原件/sources/algorithms.pdf",
+    "bytes": 33616,
+    "sha256": "1a0a5ea21491cef2f7a1140f236905c8edaf6f89b326a9fd78814e16dc42501a"
+  },
+  {
+    "path": "05-章玲评测集原件/sources/algorithms.txt",
+    "bytes": 688,
+    "sha256": "cdce8dff25848d4f93658214ee0328d400576f167f917dfb7933d5b180503165"
+  },
+  {
+    "path": "05-章玲评测集原件/sources/db-transactions.pdf",
+    "bytes": 33748,
+    "sha256": "8388534b077de516da31a3520c6e829188a445101db1be54676cc87166e0be90"
+  },
+  {
+    "path": "05-章玲评测集原件/sources/db-transactions.txt",
+    "bytes": 717,
+    "sha256": "fc999647ab612c6b8984b879ccd1c00ea52eca948a0b2102ce5c191523b4793b"
+  },
+  {
+    "path": "05-章玲评测集原件/sources/math-derivative.pdf",
+    "bytes": 25478,
+    "sha256": "05574ad10e1132effb71ed7f9dfa03ad9c7571dfcc8e3c575e97ab94743ee946"
+  },
+  {
+    "path": "05-章玲评测集原件/sources/math-derivative.txt",
+    "bytes": 598,
+    "sha256": "7b30a69e20b24a841bc06a01f7438cfae1311d3eb23f8702a1c6a45ea0b64b0f"
+  },
+  {
+    "path": "05-章玲评测集原件/sources/network-http.pdf",
+    "bytes": 31126,
+    "sha256": "a41b35abcad19a68a305c149a1c281e88cff65a9de9794581800e2319fb954a8"
+  },
+  {
+    "path": "05-章玲评测集原件/sources/network-http.txt",
+    "bytes": 705,
+    "sha256": "3aa2803474449915767f53046801c4cd8ff70f9c9694908c2fd46bc8111ef6e9"
+  },
+  {
+    "path": "05-章玲评测集原件/sources/se-testing.pdf",
+    "bytes": 32773,
+    "sha256": "bc990e21f1e9ec6ed79aac4269c292bc87c5081150efb62528e14b955bf5ccd2"
+  },
+  {
+    "path": "05-章玲评测集原件/sources/se-testing.txt",
+    "bytes": 730,
+    "sha256": "89d71b6eea1639ffc22f9c779ffb88a9d80f9eea9f091e7fb91f199f2709d7ae"
+  },
+  {
+    "path": "05-章玲评测集原件/test_dataset.py",
+    "bytes": 3954,
+    "sha256": "c8e1d95947266fa81e5ff95995c99dfbbc21e77c94b6015121d30ebcc5cb3a2b"
+  },
+  {
+    "path": "05-章玲评测集原件/validate.py",
+    "bytes": 10147,
+    "sha256": "33d56fc205c8d632ae275bf9e33e08911350c90e4764983eed0f912876e8fb3a"
+  },
+  {
+    "path": "06-本地复现工程/app/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "06-本地复现工程/app/agents/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "06-本地复现工程/app/agents/pipeline.py",
+    "bytes": 29176,
+    "sha256": "83fc162d62bd15ef4ba2bc8390279237a8ea6c93dd7d17faa0836a60b6949c5c"
+  },
+  {
+    "path": "06-本地复现工程/app/agents/prompts/extract.txt",
+    "bytes": 703,
+    "sha256": "0351a9505721ba4d548a3f6faa2ccdb96681f3b88004a95d22281c07f1c00145"
+  },
+  {
+    "path": "06-本地复现工程/app/agents/prompts/qa.txt",
+    "bytes": 530,
+    "sha256": "273870224dbe3ebd6aeb67c24aa61bf27cb9b0015475dcd871d5c6f51c1ed030"
+  },
+  {
+    "path": "06-本地复现工程/app/agents/prompts/quiz_generate.txt",
+    "bytes": 1179,
+    "sha256": "2c5e4f4429cf4454cbfd248bf227ebc688a567483f237f78c528fdcdf1f60441"
+  },
+  {
+    "path": "06-本地复现工程/app/agents/prompts/render_note.txt",
+    "bytes": 563,
+    "sha256": "349aec346fa362437e5f13cb3268de680930ce95c6cf124b10475f5bc1c132b3"
+  },
+  {
+    "path": "06-本地复现工程/app/agents/prompts/self_eval.txt",
+    "bytes": 563,
+    "sha256": "30faa37bde38f27822918c86970c77bd442a4756cc9492192d241bc306a83f7c"
+  },
+  {
+    "path": "06-本地复现工程/app/agents/quiz.py",
+    "bytes": 6167,
+    "sha256": "9135f531299a3a68b12ae5813287d43473c90383fffb45ae8521745b4f26b1e5"
+  },
+  {
+    "path": "06-本地复现工程/app/api/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "06-本地复现工程/app/api/deps.py",
+    "bytes": 2591,
+    "sha256": "5adca7a16810ec77b078c43fbc9df1ad3f0ab563fd02ff2db80cbe07781f8d66"
+  },
+  {
+    "path": "06-本地复现工程/app/api/router.py",
+    "bytes": 769,
+    "sha256": "fc261993bdfd551b7a2f54a38ac39aa55672dfd932220dbc9e13955f99cbc73f"
+  },
+  {
+    "path": "06-本地复现工程/app/api/routes_admin.py",
+    "bytes": 4277,
+    "sha256": "37ef1245550123550815fbaed0caea7b9663b5b21860b347355859877bf1bfbf"
+  },
+  {
+    "path": "06-本地复现工程/app/api/routes_auth.py",
+    "bytes": 3304,
+    "sha256": "e7e050e4a735f29e6c00e4dd0d7c58a8903ae648589437e88240885e014713c8"
+  },
+  {
+    "path": "06-本地复现工程/app/api/routes_chat.py",
+    "bytes": 3007,
+    "sha256": "61481cac547bfec77b035a64b80cd77a73a72e52a0b9e558c78dcf55496c5653"
+  },
+  {
+    "path": "06-本地复现工程/app/api/routes_meta.py",
+    "bytes": 1162,
+    "sha256": "82092f082a39b64f74a847b8c5aae544fb5a0b8c267f2ad96817f1244dd85e9d"
+  },
+  {
+    "path": "06-本地复现工程/app/api/routes_mindmap.py",
+    "bytes": 1042,
+    "sha256": "b0b0ccefffd25a5f1c2551ebf091e7756e3e160a1335d62377a674aa1e7bd1a5"
+  },
+  {
+    "path": "06-本地复现工程/app/api/routes_self_test.py",
+    "bytes": 3427,
+    "sha256": "f8f354dcce9d1c95f717bfceefee36b1b30a765369f6d6f3018b36e0e5ddd73d"
+  },
+  {
+    "path": "06-本地复现工程/app/api/routes_sessions.py",
+    "bytes": 16561,
+    "sha256": "2891ea82edd8e0e7cf4315918da94e3e29a1b4c9aa68e8abde634522f516209c"
+  },
+  {
+    "path": "06-本地复现工程/app/api/routes_uploads.py",
+    "bytes": 5856,
+    "sha256": "64922d2deac6817c37714a023171ce71357eca411258912665200bc3da406cb3"
+  },
+  {
+    "path": "06-本地复现工程/app/api/routes_wrong.py",
+    "bytes": 2323,
+    "sha256": "0bed016e68518ba54feaa6a627805d0d94710c224bffc4f94ddf565f7a1dbceb"
+  },
+  {
+    "path": "06-本地复现工程/app/core/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "06-本地复现工程/app/core/config.py",
+    "bytes": 5519,
+    "sha256": "0207e8f9f4a6f39a341a501d9df24718d011b9f70f8bd185d988359daa430bcf"
+  },
+  {
+    "path": "06-本地复现工程/app/core/security.py",
+    "bytes": 1237,
+    "sha256": "fea6b907cdd53a48fd328180fa1f5e386483ffd2195e80f0732f62fa03746895"
+  },
+  {
+    "path": "06-本地复现工程/app/db/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "06-本地复现工程/app/db/conn.py",
+    "bytes": 4429,
+    "sha256": "03fac9dc227e8ba6152f253c9e9348f66d85482b9426a23c474471a962a291fc"
+  },
+  {
+    "path": "06-本地复现工程/app/db/migrations/002_learning_loop.sql",
+    "bytes": 4109,
+    "sha256": "a1bb5b765c78b6c55798d112e0fef62534ed381b96f76438df0f66aefa0b9b48"
+  },
+  {
+    "path": "06-本地复现工程/app/db/repo_business.py",
+    "bytes": 12458,
+    "sha256": "366bf792958abf81b21f6cd50bd5d0c7db0b5cf0303e69655cdaa55fecd12138"
+  },
+  {
+    "path": "06-本地复现工程/app/db/schema.sql",
+    "bytes": 17625,
+    "sha256": "294c665e66523e3894aaf0d1681e7e8a9d51734530e43cedec798538860a637f"
+  },
+  {
+    "path": "06-本地复现工程/app/main.py",
+    "bytes": 4694,
+    "sha256": "56ff0f279c72a1a96bce92036855042d2487b5fc4dff0e27ece9c2292a9b9c3e"
+  },
+  {
+    "path": "06-本地复现工程/app/schemas/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "06-本地复现工程/app/schemas/agent_io.py",
+    "bytes": 5860,
+    "sha256": "cb5bc170698f1bad55bd19e306ffbcae683561f37c2ace126b46e68a44ffc538"
+  },
+  {
+    "path": "06-本地复现工程/app/schemas/api_io.py",
+    "bytes": 7180,
+    "sha256": "12ff690a268122bdaec8d083003dc0a1e85d70563aaf3bc17524b86dd9f168b2"
+  },
+  {
+    "path": "06-本地复现工程/app/services/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "06-本地复现工程/app/services/export_docx.py",
+    "bytes": 6788,
+    "sha256": "69ca99574da3f6f64e7d8ce825f2bda6d4344f4542506f2d98f04251acf6176a"
+  },
+  {
+    "path": "06-本地复现工程/app/services/ingest.py",
+    "bytes": 5967,
+    "sha256": "308f9b241887617ec460fdba298372c32aae8287f2c3fdc8ca6bd33564e80f28"
+  },
+  {
+    "path": "06-本地复现工程/app/services/llm.py",
+    "bytes": 8841,
+    "sha256": "d4a9e82bd9db53ed37883c4a880fc3d0eea1b18a16c47112454bc0452f17d969"
+  },
+  {
+    "path": "06-本地复现工程/app/services/mindmap.py",
+    "bytes": 7041,
+    "sha256": "727cb869edf0eac3e0e185f941fa0088d294107c4a12933d9efd0f02f4282f66"
+  },
+  {
+    "path": "06-本地复现工程/app/services/ocr.py",
+    "bytes": 8578,
+    "sha256": "6088ca9ea8bf18c766cebe069e7c98b6bd40f09d8838f4b034ca4682683537dd"
+  },
+  {
+    "path": "06-本地复现工程/app/services/parse.py",
+    "bytes": 41468,
+    "sha256": "8503e9d7694be330a9e5ca7a359060fda187c2ebe1c1a97fc6e485967e7b0422"
+  },
+  {
+    "path": "06-本地复现工程/app/services/query.py",
+    "bytes": 12009,
+    "sha256": "79abbe56c2e26a1dfd1fbcba78c7fed24d309dbf8bae5b1c09713a2537055a15"
+  },
+  {
+    "path": "06-本地复现工程/app/services/quiz.py",
+    "bytes": 22319,
+    "sha256": "5112a80a06e159916de49d4af3a2a867e7d3636be1d437fd73ba5d178b26aab2"
+  },
+  {
+    "path": "06-本地复现工程/app/services/wrong_book.py",
+    "bytes": 13226,
+    "sha256": "0b205013524a08a26267e175a26da5610be2e8569e783b41bf06e008827fc828"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/ChatView-BGU-Qh8j.js",
+    "bytes": 3518,
+    "sha256": "c3058bd5bbc6672572826aee068bfad72b2ea2718f948d03988abf14623ef403"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/ChatView-Cu9TAaDy.css",
+    "bytes": 381,
+    "sha256": "da5976d6785d0e67cde2e5a9fe8b2093091b5b39d695260dd7d699c354c10bbd"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/index-CpWHu5IB.js",
+    "bytes": 1061950,
+    "sha256": "ea8ea77183e0f5c2d461f50e3e194caac3b58a790a80f9d95b5b9f987f3f4cd1"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/index-JSuz4E2o.css",
+    "bytes": 361431,
+    "sha256": "1d6b20e0fb1199a09688acdeb068cadb66a23b19d6403211a4c6715eb51685d2"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/login-bg-B2ayjC66.jpg",
+    "bytes": 62598,
+    "sha256": "e4bc61eeb4311c083be67ae93077996ea4e7ace793180bb7f741362daeecbbaf"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/LoginView-AonN9azR.js",
+    "bytes": 1938,
+    "sha256": "854fc08b2c4e59ee03b5fb3b8ac86c88a9eb795b9547e826fb7e5d3da27b0730"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/LoginView-iUVPKQN7.css",
+    "bytes": 2057,
+    "sha256": "4d97a83555a0a6b5fa5221b191da8b0e39ac7f277df44242d9d3dbec616abce2"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/MindMapView-BUXNKjfJ.js",
+    "bytes": 13589,
+    "sha256": "3347e83f3213b65e53b334d9815b3c514cd275df7adfb257e5807d12db6cf110"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/MindMapView-Co8Ds6IK.css",
+    "bytes": 3284,
+    "sha256": "127780cf97a1398640cd042dc4a9ea115c1beae9dea5b91fc6904ac86685c6c3"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/ProgressView-C9h8a2mJ.js",
+    "bytes": 2749,
+    "sha256": "60207a211fb1b3d1dda17ed62444df0855e194b36f273dac4c658777b99a457f"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/RegisterView-CoyaBRoi.css",
+    "bytes": 1404,
+    "sha256": "871aa279859d0c556116165dd5cf5e223f4b76631b1e77baefcc234ff40556e9"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/RegisterView-CR52F3nf.js",
+    "bytes": 1683,
+    "sha256": "ef2d75b1730dea78e499814391879a06e291f81da9d6e912d4dfaa2037eb6dce"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/ResultView-Pr2Gek9y.js",
+    "bytes": 8854,
+    "sha256": "5fb60f5facc4f79d29aa16d985fb183bbd6d338f5043469af84dd0d6aa9a426c"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/SelfTestView-DBzDljde.js",
+    "bytes": 6102,
+    "sha256": "72370350d9ed0b4f220566563f1b475f843660b51bdeb61779dc59beb1084371"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/SelfTestView-DRaTfdB2.css",
+    "bytes": 1348,
+    "sha256": "9cec8af4da312eae9b95a5d3779853b112533ec78db6031ea0bafb40eef9636b"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/SessionsView-eSDjQH4a.css",
+    "bytes": 701,
+    "sha256": "5f7be747ffe8aeb22960d68b2bc9faf1625bcfc6b25fdfd148a10a4f8e23c706"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/SessionsView-VhM1yF4u.js",
+    "bytes": 2940,
+    "sha256": "7914e37bd424b17402fef8cc29aafafccbb1e45ee074689f1208401621628153"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/UploadView-Co2BR7E_.js",
+    "bytes": 5996,
+    "sha256": "825830ec240b6910ec6ec3762148630a9c3ab148cb97f8019aa8952139cd9850"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/UploadView-D89DYQxO.css",
+    "bytes": 467,
+    "sha256": "6a52132b9a7adea58ae488125ee94dbc0830a9bb84d4227f573bdbb7bc3975c1"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/WrongBookView-ChZhkz_Q.js",
+    "bytes": 5242,
+    "sha256": "e35e38ac244ab510f18b10ba5480a607a0e83f52f1dc251a7d8a585e16c5afba"
+  },
+  {
+    "path": "06-本地复现工程/app/static/assets/WrongBookView-D5Mzlfbu.css",
+    "bytes": 830,
+    "sha256": "1bae45efe541a37bd0e5015c887138b31e89f207835ce5ea4dc0e9c807779cd5"
+  },
+  {
+    "path": "06-本地复现工程/app/static/index.html",
+    "bytes": 482,
+    "sha256": "b7c17e3c04482c4fd8541d8186d81e74ce32a59144bffd0c857a21ae49d3c889"
+  },
+  {
+    "path": "06-本地复现工程/conftest.py",
+    "bytes": 1650,
+    "sha256": "d009ef0c707db0dc85e6a4ac363752913e3439947fdc125128fbf7c78649fbe3"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/ChatView-BGU-Qh8j.js",
+    "bytes": 3518,
+    "sha256": "c3058bd5bbc6672572826aee068bfad72b2ea2718f948d03988abf14623ef403"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/ChatView-Cu9TAaDy.css",
+    "bytes": 381,
+    "sha256": "da5976d6785d0e67cde2e5a9fe8b2093091b5b39d695260dd7d699c354c10bbd"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/index-CpWHu5IB.js",
+    "bytes": 1061950,
+    "sha256": "ea8ea77183e0f5c2d461f50e3e194caac3b58a790a80f9d95b5b9f987f3f4cd1"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/index-JSuz4E2o.css",
+    "bytes": 361431,
+    "sha256": "1d6b20e0fb1199a09688acdeb068cadb66a23b19d6403211a4c6715eb51685d2"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/login-bg-B2ayjC66.jpg",
+    "bytes": 62598,
+    "sha256": "e4bc61eeb4311c083be67ae93077996ea4e7ace793180bb7f741362daeecbbaf"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/LoginView-AonN9azR.js",
+    "bytes": 1938,
+    "sha256": "854fc08b2c4e59ee03b5fb3b8ac86c88a9eb795b9547e826fb7e5d3da27b0730"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/LoginView-iUVPKQN7.css",
+    "bytes": 2057,
+    "sha256": "4d97a83555a0a6b5fa5221b191da8b0e39ac7f277df44242d9d3dbec616abce2"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/MindMapView-BUXNKjfJ.js",
+    "bytes": 13589,
+    "sha256": "3347e83f3213b65e53b334d9815b3c514cd275df7adfb257e5807d12db6cf110"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/MindMapView-Co8Ds6IK.css",
+    "bytes": 3284,
+    "sha256": "127780cf97a1398640cd042dc4a9ea115c1beae9dea5b91fc6904ac86685c6c3"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/ProgressView-C9h8a2mJ.js",
+    "bytes": 2749,
+    "sha256": "60207a211fb1b3d1dda17ed62444df0855e194b36f273dac4c658777b99a457f"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/RegisterView-CoyaBRoi.css",
+    "bytes": 1404,
+    "sha256": "871aa279859d0c556116165dd5cf5e223f4b76631b1e77baefcc234ff40556e9"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/RegisterView-CR52F3nf.js",
+    "bytes": 1683,
+    "sha256": "ef2d75b1730dea78e499814391879a06e291f81da9d6e912d4dfaa2037eb6dce"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/ResultView-Pr2Gek9y.js",
+    "bytes": 8854,
+    "sha256": "5fb60f5facc4f79d29aa16d985fb183bbd6d338f5043469af84dd0d6aa9a426c"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/SelfTestView-DBzDljde.js",
+    "bytes": 6102,
+    "sha256": "72370350d9ed0b4f220566563f1b475f843660b51bdeb61779dc59beb1084371"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/SelfTestView-DRaTfdB2.css",
+    "bytes": 1348,
+    "sha256": "9cec8af4da312eae9b95a5d3779853b112533ec78db6031ea0bafb40eef9636b"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/SessionsView-eSDjQH4a.css",
+    "bytes": 701,
+    "sha256": "5f7be747ffe8aeb22960d68b2bc9faf1625bcfc6b25fdfd148a10a4f8e23c706"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/SessionsView-VhM1yF4u.js",
+    "bytes": 2940,
+    "sha256": "7914e37bd424b17402fef8cc29aafafccbb1e45ee074689f1208401621628153"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/UploadView-Co2BR7E_.js",
+    "bytes": 5996,
+    "sha256": "825830ec240b6910ec6ec3762148630a9c3ab148cb97f8019aa8952139cd9850"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/UploadView-D89DYQxO.css",
+    "bytes": 467,
+    "sha256": "6a52132b9a7adea58ae488125ee94dbc0830a9bb84d4227f573bdbb7bc3975c1"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/WrongBookView-ChZhkz_Q.js",
+    "bytes": 5242,
+    "sha256": "e35e38ac244ab510f18b10ba5480a607a0e83f52f1dc251a7d8a585e16c5afba"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/assets/WrongBookView-D5Mzlfbu.css",
+    "bytes": 830,
+    "sha256": "1bae45efe541a37bd0e5015c887138b31e89f207835ce5ea4dc0e9c807779cd5"
+  },
+  {
+    "path": "06-本地复现工程/frontend/dist/index.html",
+    "bytes": 482,
+    "sha256": "b7c17e3c04482c4fd8541d8186d81e74ce32a59144bffd0c857a21ae49d3c889"
+  },
+  {
+    "path": "06-本地复现工程/frontend/index.html",
+    "bytes": 383,
+    "sha256": "08737bacb37c50c5ea6ff934e887c5b5ee6efcc0c6f83da9fd5e18980a9915c8"
+  },
+  {
+    "path": "06-本地复现工程/frontend/package-lock.json",
+    "bytes": 73115,
+    "sha256": "6d40681ccdd4c16d870c5762b272b2c172daa098db3f1ab2c759a572ccdb6511"
+  },
+  {
+    "path": "06-本地复现工程/frontend/package.json",
+    "bytes": 449,
+    "sha256": "0da7b5354b25af4fde159ee0d3755e92f821214392a14b1c45ec6e26b7278543"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/App.vue",
+    "bytes": 66,
+    "sha256": "0ec017e4765d353e8876d82eaa0ef0b6fb285b772db182c902a4bf081e6899f3"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/assets/hero.png",
+    "bytes": 13057,
+    "sha256": "881ffbcaafc212e49addad08846a5b82761355fa20624253af3477ba33262c5c"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/assets/login-bg.jpg",
+    "bytes": 62598,
+    "sha256": "e4bc61eeb4311c083be67ae93077996ea4e7ace793180bb7f741362daeecbbaf"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/assets/main-bg.jpg",
+    "bytes": 45666,
+    "sha256": "b6dd48172673f7c57c955d2f3aa07d294382946dd39c2e26127a415dc3f30901"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/assets/vite.svg",
+    "bytes": 8709,
+    "sha256": "5be21acd42eb7b896e517f4e0f0f11eb5c5d9e54fbbcebe9453f033008fcca6f"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/assets/vue.svg",
+    "bytes": 496,
+    "sha256": "5532db34f1c52841881bab8aeca6c3e8d092bd21a689a65f4d8f8cf8041eef9d"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/components/HelloWorld.vue",
+    "bytes": 2821,
+    "sha256": "ccdae28704aec5b36ce12fc69ef21d6b2012f6b0b4db28a4a8ac19ead9683270"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/components/MindMapGraph.vue",
+    "bytes": 11771,
+    "sha256": "d39da19536d71f352260caa6cf8ef3556a39e10593abc25996342e1058cf972c"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/components/SourceBadge.vue",
+    "bytes": 1614,
+    "sha256": "3a8d2f69b52a03dd21f0607660d79917c2ac1bceed9f48799ab94f83efc14f2e"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/layouts/BasicLayout.vue",
+    "bytes": 2443,
+    "sha256": "734c5c5a0602fc2cb460307ec09731ea5786b07f12ca97c241f963255683dc94"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/main.js",
+    "bytes": 317,
+    "sha256": "4f9c66c33428b8958a188145da7baaab958706cf21694895ae2914cb280bc115"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/router/index.js",
+    "bytes": 1616,
+    "sha256": "89ed8580f232ae541dd2980284a0f98ec15d8ac4267409e98f6cf3f9167d792b"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/style.css",
+    "bytes": 2072,
+    "sha256": "d9986f9fc5a76dbd02be9be7d45698c2ced50fac0c8334453365b776d15f3bd2"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/utils/http.js",
+    "bytes": 1973,
+    "sha256": "7b035562e8cf07d97b4e5eb003ef9f99ef95ed10e8d49a711ed6cf628f3f83a0"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/utils/mindmap.js",
+    "bytes": 7040,
+    "sha256": "aa0f4df79f5941774a541ad43494172a39fb8de0fc5d024fd770d9e70480fed0"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/views/ChatView.vue",
+    "bytes": 4980,
+    "sha256": "bef10bde80679563d9d38e57f1a58aad77479f65f7597751a52adfd3312b1264"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/views/LoginView.vue",
+    "bytes": 4685,
+    "sha256": "1ecc7800bb595908380e8fe417fe5b020d7f9c9a1713c726e7a69547329b5516"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/views/MindMapView.vue",
+    "bytes": 4725,
+    "sha256": "ac16ab337adfaa12f9c238bbff913f765e610836e181c535a6a22ab43d0c3870"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/views/ProgressView.vue",
+    "bytes": 3970,
+    "sha256": "4d822731ca8660edd1d394d3cd1b700605c05540a9696c046b1a33d3320c97ab"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/views/RegisterView.vue",
+    "bytes": 3650,
+    "sha256": "5704c2ab84e906f085740fbf0a7d6838379b0fc4467eae7cd9e425a6a8831e7d"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/views/ResultView.vue",
+    "bytes": 10161,
+    "sha256": "743d8553927f032491d1adf67518a4649a2f51ecda8ddbca3ef45d417e24cdff"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/views/SelfTestView.vue",
+    "bytes": 13248,
+    "sha256": "e393e96e07e04bb4432325afd4c9923598d4b3cc2cc61b0371d219ac8f1d630f"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/views/SessionsView.vue",
+    "bytes": 4528,
+    "sha256": "84391cc57f2513948ccd542708f8b46ed44f74238999d5c2329461f540ec3986"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/views/UploadView.vue",
+    "bytes": 9579,
+    "sha256": "ac22e14c520b31d46fb300cab3994c8c4ff5bd108df43d37221005b029f266a4"
+  },
+  {
+    "path": "06-本地复现工程/frontend/src/views/WrongBookView.vue",
+    "bytes": 9718,
+    "sha256": "7c0654609ad65b0957cafd937b67dc2f597568c31901519c207e0cdfcd13d9c3"
+  },
+  {
+    "path": "06-本地复现工程/frontend/tests/mindmap.test.mjs",
+    "bytes": 2141,
+    "sha256": "56cb8cbb5c69c029645164890503f4054abc0c9134e078af58d107477836151d"
+  },
+  {
+    "path": "06-本地复现工程/frontend/vite.config.js",
+    "bytes": 905,
+    "sha256": "2351bc77989d182d19bcb8007ad667a7d042c72a45130fe81fdd13aa4819f836"
+  },
+  {
+    "path": "06-本地复现工程/pytest.ini",
+    "bytes": 278,
+    "sha256": "598bc4faf7c8048fbf6f1176cedbee4975702219d647b143eac3641f4e5345ab"
+  },
+  {
+    "path": "06-本地复现工程/requirements.txt",
+    "bytes": 819,
+    "sha256": "5348ecf2a7332af45a2fbbc9c11bb2b7441fe93f87dd02417e28683e287599c1"
+  },
+  {
+    "path": "06-本地复现工程/scripts/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "06-本地复现工程/scripts/bench_compare.py",
+    "bytes": 3939,
+    "sha256": "d9846fac8c838dc3ca95f25d90eab88fe77de626039b5cb978deae11ac3428ad"
+  },
+  {
+    "path": "06-本地复现工程/scripts/browser_check.py",
+    "bytes": 11138,
+    "sha256": "dd74f76ad0df448ae14f99f2920d38513aa30aa0247f6d0ef49cd44576daa240"
+  },
+  {
+    "path": "06-本地复现工程/scripts/check_llm.py",
+    "bytes": 3530,
+    "sha256": "be684168772086355d8fbf80c71dfe362e54b2d3233031ddbdb679f24cec0f37"
+  },
+  {
+    "path": "06-本地复现工程/scripts/deploy_remote.py",
+    "bytes": 7632,
+    "sha256": "2c9dc1e1ff8549a5c8cb45d1dcc609f5320cbd730e8c2dfe3955c39fb6228e26"
+  },
+  {
+    "path": "06-本地复现工程/scripts/diagnose_pdf_text.py",
+    "bytes": 4395,
+    "sha256": "bed4caf923ded90fbbe8289304126a7c266358d83471bba37c4dac02c76e913b"
+  },
+  {
+    "path": "06-本地复现工程/scripts/dump_pages.py",
+    "bytes": 1298,
+    "sha256": "a4e3bd36a2afffc4e55296bf74d51027b0a7f52de98357e65dfff3e858e81075"
+  },
+  {
+    "path": "06-本地复现工程/scripts/e2e_smoke.py",
+    "bytes": 7768,
+    "sha256": "eb74b2a7e0d28aa41a97be48e8d4dfd6cc370f34bbc26c6bbc11b835bbddf793"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_agent.py",
+    "bytes": 20435,
+    "sha256": "1d59823d755ff299b4a5903e85990ad929a618eda9b28f4b7ac118863fe5b1a8"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/documents.jsonl",
+    "bytes": 12853,
+    "sha256": "31e73df24d99362a2273b1128e6ab9abb9067298a9bcf5e9a2a7daac2f83419f"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/manifest.json",
+    "bytes": 371,
+    "sha256": "f7ebbc3763291d314df250817ec4462cae92d365ecedea8cec04d8e1b34ba0dd"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/qa.jsonl",
+    "bytes": 12587,
+    "sha256": "eabd1a7741a2d50426160d2db93ec9ceba3624f8abe45a5b8dccdf1c70084319"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/README.md",
+    "bytes": 4937,
+    "sha256": "9b6ec95b339b11b86baaffee399afe73fd836dbf3918379372ab0262686d833a"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/sources/algorithms.pdf",
+    "bytes": 33616,
+    "sha256": "1a0a5ea21491cef2f7a1140f236905c8edaf6f89b326a9fd78814e16dc42501a"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/sources/algorithms.txt",
+    "bytes": 688,
+    "sha256": "cdce8dff25848d4f93658214ee0328d400576f167f917dfb7933d5b180503165"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/sources/db-transactions.pdf",
+    "bytes": 33748,
+    "sha256": "8388534b077de516da31a3520c6e829188a445101db1be54676cc87166e0be90"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/sources/db-transactions.txt",
+    "bytes": 717,
+    "sha256": "fc999647ab612c6b8984b879ccd1c00ea52eca948a0b2102ce5c191523b4793b"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/sources/math-derivative.pdf",
+    "bytes": 25478,
+    "sha256": "05574ad10e1132effb71ed7f9dfa03ad9c7571dfcc8e3c575e97ab94743ee946"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/sources/math-derivative.txt",
+    "bytes": 598,
+    "sha256": "7b30a69e20b24a841bc06a01f7438cfae1311d3eb23f8702a1c6a45ea0b64b0f"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/sources/network-http.pdf",
+    "bytes": 31126,
+    "sha256": "a41b35abcad19a68a305c149a1c281e88cff65a9de9794581800e2319fb954a8"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/sources/network-http.txt",
+    "bytes": 705,
+    "sha256": "3aa2803474449915767f53046801c4cd8ff70f9c9694908c2fd46bc8111ef6e9"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/sources/se-testing.pdf",
+    "bytes": 32773,
+    "sha256": "bc990e21f1e9ec6ed79aac4269c292bc87c5081150efb62528e14b955bf5ccd2"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/sources/se-testing.txt",
+    "bytes": 730,
+    "sha256": "89d71b6eea1639ffc22f9c779ffb88a9d80f9eea9f091e7fb91f199f2709d7ae"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/test_dataset.py",
+    "bytes": 3954,
+    "sha256": "c8e1d95947266fa81e5ff95995c99dfbbc21e77c94b6015121d30ebcc5cb3a2b"
+  },
+  {
+    "path": "06-本地复现工程/scripts/eval_cases/validate.py",
+    "bytes": 10147,
+    "sha256": "33d56fc205c8d632ae275bf9e33e08911350c90e4764983eed0f912876e8fb3a"
+  },
+  {
+    "path": "06-本地复现工程/scripts/init_db.py",
+    "bytes": 1904,
+    "sha256": "7d608664c74687dcab53ee658cc9f2e8a02504c779ea7dc61d3cbf3ed5f778d7"
+  },
+  {
+    "path": "06-本地复现工程/scripts/inspect_materials.py",
+    "bytes": 4780,
+    "sha256": "47cb45f68c3891b6e6ddf0cbc497bc5857008cff9b0f523b58bbf107559f3481"
+  },
+  {
+    "path": "06-本地复现工程/scripts/lint_sql_params.py",
+    "bytes": 5705,
+    "sha256": "107860d60c57ec71ef32017e74649dd0a1c0b8eb3cc3f77fffba4553015d6570"
+  },
+  {
+    "path": "06-本地复现工程/scripts/make_decision_doc.py",
+    "bytes": 24718,
+    "sha256": "177cd5c488832206d774cef8c10b4b7f169d9cd23a08f683a765a0c95e5a30f1"
+  },
+  {
+    "path": "06-本地复现工程/scripts/make_delivery_doc.py",
+    "bytes": 22426,
+    "sha256": "b296734e8fa19765138009d2e183c2f554826325934c20ef292fdefabeda6cbd"
+  },
+  {
+    "path": "06-本地复现工程/scripts/make_design_doc.py",
+    "bytes": 45634,
+    "sha256": "3d081ab7c38597fef8db4c874842d1df6b848dec208bd1cd437646c72d619114"
+  },
+  {
+    "path": "06-本地复现工程/scripts/make_handover_doc.py",
+    "bytes": 13638,
+    "sha256": "13541a9a70c6e3344996edf8d270c4fffc26a8cca2bc90cffb062c506f87229e"
+  },
+  {
+    "path": "06-本地复现工程/scripts/make_knowledge_list.py",
+    "bytes": 19879,
+    "sha256": "a7746cf19b3b4643815bddda879163c54c6e0e183eae353c29f12b843321677c"
+  },
+  {
+    "path": "06-本地复现工程/scripts/make_migration_doc.py",
+    "bytes": 9922,
+    "sha256": "2a41548c5b1604aa9cb3a947045032ae4569581033fe5c6f48932503e7e6a134"
+  },
+  {
+    "path": "06-本地复现工程/scripts/make_outbound_doc.py",
+    "bytes": 13345,
+    "sha256": "46b7569a97df73485a2990e69877c0388672d1ee73eb128c9d991b1c7351c6cb"
+  },
+  {
+    "path": "06-本地复现工程/scripts/make_public_access_doc.py",
+    "bytes": 12138,
+    "sha256": "9aff0d23de7aa624d06906bf23bea4ad65d81638ec47ddaf25d89ee4b7af0f43"
+  },
+  {
+    "path": "06-本地复现工程/scripts/make_release.py",
+    "bytes": 8750,
+    "sha256": "60f7569535b604a9cc7358f5eb4e74b16ba12dbb2a1da3e5c9a25087e05ab91e"
+  },
+  {
+    "path": "06-本地复现工程/scripts/make_screenshots.py",
+    "bytes": 4895,
+    "sha256": "15b23ff1e3c32370ce6f95eb37bca44bdefe9772bbf6fd7a26d47eba9b412b27"
+  },
+  {
+    "path": "06-本地复现工程/scripts/make_v1_release.py",
+    "bytes": 14839,
+    "sha256": "f812f25789eb330e83f5e171c8fb0645107101686bbb9565474ad2d5fab835f8"
+  },
+  {
+    "path": "06-本地复现工程/scripts/migrate_backup.sh",
+    "bytes": 2897,
+    "sha256": "dcb02fe6dff2443e7c4695f7bcaa732a907c781f441fe76e9726e20dc73b069f"
+  },
+  {
+    "path": "06-本地复现工程/scripts/mock_openai_server.py",
+    "bytes": 4423,
+    "sha256": "8f9b21d30ed0e4c27f2f6209851dff2f80a7cb8144e9873438ee09b448e8513c"
+  },
+  {
+    "path": "06-本地复现工程/scripts/online_verify.py",
+    "bytes": 8013,
+    "sha256": "02bfbe323c09d11ba565c1754b8f11f5f8eed6cb75993722ca686b077e7122b7"
+  },
+  {
+    "path": "06-本地复现工程/scripts/release.py",
+    "bytes": 6531,
+    "sha256": "f85b6ba976c19681a7cd5881d8c25b0a015341a8a0079b3929a099a517fcd2a7"
+  },
+  {
+    "path": "06-本地复现工程/scripts/run_course_evaluation.py",
+    "bytes": 4719,
+    "sha256": "d0397b2ffc7fdcf63684c40a4d66dbf3d07629503a81ae4ee4d7092a9d626a9a"
+  },
+  {
+    "path": "06-本地复现工程/scripts/seed_demo_sessions.py",
+    "bytes": 4894,
+    "sha256": "c747633cdd7b9bf64bc9d0f947691aeb6e1601d10cdd2721ccc1d50df8211486"
+  },
+  {
+    "path": "06-本地复现工程/scripts/selftest_pipeline.py",
+    "bytes": 6245,
+    "sha256": "c95d6ae070ea7635be0ffcab0f84f3daf220e9a62079f4b9518c4d4c51228cd4"
+  },
+  {
+    "path": "06-本地复现工程/scripts/set_env.py",
+    "bytes": 8672,
+    "sha256": "faa793070c3303ffe5cebd7e2c39d450d9909ed7840d9b546e85c2ff1ef9b902"
+  },
+  {
+    "path": "06-本地复现工程/scripts/shot_prod.py",
+    "bytes": 2732,
+    "sha256": "e7b7f9a0cfdabf7dcd110f5b36412597c035af359977ac4a4508d0d335ae4652"
+  },
+  {
+    "path": "06-本地复现工程/scripts/smoke_learning_loop.py",
+    "bytes": 8456,
+    "sha256": "be2b07f43eb98d3510d8bf1ea3cbe2c8b0d044a0e70532917320630568d4717d"
+  },
+  {
+    "path": "06-本地复现工程/scripts/smoke_self_test.py",
+    "bytes": 6285,
+    "sha256": "cb3dc1f1a2d7405d98e7b17ed88f9ceded840f993d1e6dcc38b0cd4f1054c476"
+  },
+  {
+    "path": "06-本地复现工程/scripts/test_append_correction.py",
+    "bytes": 4249,
+    "sha256": "f35acfa9ee1f7a567cef8b45a92a09403065fe38233e906b51c3c83e604d8ef9"
+  },
+  {
+    "path": "06-本地复现工程/scripts/test_conflict_materials.py",
+    "bytes": 4405,
+    "sha256": "013477b39584bacf023a03ec4f87416e0ed51c8e3ebd86c5559083a86fc67021"
+  },
+  {
+    "path": "06-本地复现工程/scripts/verify_cyh_real_quiz.py",
+    "bytes": 1990,
+    "sha256": "eee46bb6d2af3404ae86e872419aac03474f178b9fa8f53c949e40b24527e1c0"
+  },
+  {
+    "path": "06-本地复现工程/scripts/verify_gpt.py",
+    "bytes": 10066,
+    "sha256": "3259e06e1dbe734a05c87c81299745afa00666260eccdaac48750ea343f8b621"
+  },
+  {
+    "path": "06-本地复现工程/scripts/verify_prod.py",
+    "bytes": 7249,
+    "sha256": "10f817cdcf8e398b5e9dca07ec1247d6e445af0550b6a49f7038a926fb252dcd"
+  },
+  {
+    "path": "06-本地复现工程/tests/__init__.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "06-本地复现工程/tests/_tmp_quiz.pdf",
+    "bytes": 3109,
+    "sha256": "08df7cfe7bc179cb252edc20e3a84e28c4c1877d8f948f61ae973b6d6db0f258"
+  },
+  {
+    "path": "06-本地复现工程/tests/_tmp_quiz_guard.pdf",
+    "bytes": 3109,
+    "sha256": "e4290458a2494991e1518de22f8a5d2ac618c6c8fd7a7065e55a5ed5fdf294bd"
+  },
+  {
+    "path": "06-本地复现工程/tests/_tmp_quiz_list.pdf",
+    "bytes": 3109,
+    "sha256": "ec9536e8de86e0f43298ec5a5ebae9392806fb4831fdd6133ab04b6aeb94e71d"
+  },
+  {
+    "path": "06-本地复现工程/tests/_tmp_quiz_wrong.pdf",
+    "bytes": 3109,
+    "sha256": "61cd9198b3ba7c92351b22045951c2b0ca6d92c2bb511e537bb057e2e2ab2c10"
+  },
+  {
+    "path": "06-本地复现工程/tests/test_agent_pipeline.py",
+    "bytes": 4366,
+    "sha256": "5a5fd3cf352d69ae51c0ac32f23997019442221a40cdf87508bf40601f61935f"
+  },
+  {
+    "path": "06-本地复现工程/tests/test_agent_quiz.py",
+    "bytes": 4754,
+    "sha256": "0361bc15ae7a6317cb29bf8a29962d266c7e6f03d11c8533322feb47b8b3b97d"
+  },
+  {
+    "path": "06-本地复现工程/tests/test_api.py",
+    "bytes": 24429,
+    "sha256": "54314e110eb751c332483a8a2bd571807941c62c86251932eea3a028af22ac6d"
+  },
+  {
+    "path": "06-本地复现工程/tests/test_contracts.py",
+    "bytes": 10375,
+    "sha256": "8e08aeac6ef2e8360934969f972ee7771bd00329621044f449c9a0828f4154cf"
+  },
+  {
+    "path": "06-本地复现工程/tests/test_cyh_beta.py",
+    "bytes": 13648,
+    "sha256": "85e5ceb390fd1fcaa77a4f9a07ee8bfd5c1c0d58eb8d2c9937a2673d98eafa83"
+  },
+  {
+    "path": "06-本地复现工程/tests/test_learning_loop_migration.py",
+    "bytes": 3112,
+    "sha256": "faec0d418e0d8df36955764804b842de61d77712a5e918a3638c829b957a346c"
+  },
+  {
+    "path": "06-本地复现工程/tests/test_parse.py",
+    "bytes": 18345,
+    "sha256": "a068d60f52e7b880ddc8515d44d8e9691db24798d7b2aca5777682042adb13cb"
+  },
+  {
+    "path": "06-本地复现工程/tests/test_self_test.py",
+    "bytes": 9962,
+    "sha256": "db7b0cc889b328e321c7323f78c957f872b65decace8d21de1f7c475da77b54b"
+  },
+  {
+    "path": "06-本地复现工程/tests/test_wrong_book.py",
+    "bytes": 9777,
+    "sha256": "c8fd7533f619747a19713c8557190ef2cbce19fdd41a3a0aae099845b3f04fb8"
+  },
+  {
+    "path": "06-本地复现工程/VERSION",
+    "bytes": 7,
+    "sha256": "a64708b010e2bcf628154ddc205ed49688a6347ef93a66a42492430f63f021b1"
+  },
+  {
+    "path": "陈瑀涵-个人增量.patch",
+    "bytes": 50857,
+    "sha256": "fd9b8c090952a5758a51bcf4b7249e752015a6d720edd70440354fb1e842bc3b"
+  }
+]

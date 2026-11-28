@@ -1,0 +1,70 @@
+2026-11-26 21:15:24,380 INFO app: 功能开关：{'vector_search': False, 'example': True, 'note_merge': True, 'exam_scope': True, 'quality_eval': True, 'formula_ocr': False}
+2026-11-26 21:15:24,380 WARNING app: SECRET_KEY 仍是默认值，上线前必须修改，否则登录态可被伪造
+2026-11-26 21:15:24,382 INFO httpx: HTTP Request: GET http://testserver/api/health "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,390 INFO httpx: HTTP Request: GET http://testserver/api/meta "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,461 INFO httpx: HTTP Request: POST http://testserver/api/auth/register "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,471 INFO httpx: HTTP Request: GET http://testserver/api/auth/me "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,519 INFO httpx: HTTP Request: POST http://testserver/api/uploads "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,546 WARNING app.pipeline: 轨迹写入失败 session_id=1
+2026-11-26 21:15:24,547 WARNING app.pipeline: 轨迹写入失败 session_id=1
+2026-11-26 21:15:24,549 WARNING app.pipeline: 轨迹写入失败 session_id=1
+2026-11-26 21:15:24,550 WARNING app.pipeline: 轨迹写入失败 session_id=1
+2026-11-26 21:15:24,562 WARNING app.pipeline: 轨迹写入失败 session_id=1
+2026-11-26 21:15:24,562 INFO httpx: HTTP Request: POST http://testserver/api/sessions "HTTP/1.1 202 Accepted"
+2026-11-26 21:15:24,572 INFO httpx: HTTP Request: GET http://testserver/api/sessions/1 "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,585 INFO httpx: HTTP Request: GET http://testserver/api/sessions/1/result "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,591 INFO httpx: HTTP Request: GET http://testserver/api/sessions/1/export?fmt=md "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,597 INFO httpx: HTTP Request: GET http://testserver/api/sessions/1/export?fmt=tex "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,604 INFO httpx: HTTP Request: GET http://testserver/api/sessions/1/chunks/search?q=%E6%95%B0%E5%88%97%E6%9E%81%E9%99%90%E6%98%AF%E6%80%8E%E4%B9%88%E5%AE%9A%E4%B9%89%E7%9A%84 "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,613 INFO httpx: HTTP Request: GET http://testserver/api/sessions/1/chunks/search?q=%E7%BA%A2%E7%83%A7%E8%82%89%E6%80%8E%E4%B9%88%E5%81%9A%E6%89%8D%E5%A5%BD%E5%90%83 "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,687 INFO httpx: HTTP Request: POST http://testserver/api/auth/register "HTTP/1.1 200 OK"
+2026-11-26 21:15:24,694 INFO httpx: HTTP Request: GET http://testserver/api/uploads/1 "HTTP/1.1 404 Not Found"
+2026-11-26 21:15:24,695 INFO httpx: HTTP Request: GET http://testserver/api/sessions/1 "HTTP/1.1 404 Not Found"
+2026-11-26 21:15:24,706 INFO httpx: HTTP Request: GET http://testserver/api/admin/stats "HTTP/1.1 403 Forbidden"
+2026-11-26 21:15:24,721 INFO httpx: HTTP Request: POST http://testserver/api/uploads "HTTP/1.1 422 Unprocessable Entity"
+
+[1/7] 健康检查与元信息
+      OK GET /api/health
+      OK 未登录时 meta.logged_in=False
+      OK 未实现的功能开关为关
+
+[2/7] 注册与登录
+      OK 注册 200
+      OK 登录态生效
+
+[3/7] 上传课件并解析
+      OK 上传 200
+      OK 解析状态 success
+      OK 解析出 4 页
+      OK 生成 4 个文本块
+      OK 识别章节：['第1章 函数与极限']
+
+[4/7] 发起整理任务并等待完成
+      OK 创建任务 202
+      OK 任务终态 success
+      OK 进度 100
+
+[5/7] 查看整理结果（笔记 / 重点 / 导图 / 自评 / 出处）
+      OK 4 个知识点条目
+      OK 重点清单已生成
+      OK 文本思维导图已生成
+      OK 质量自评总分 94.5
+      OK 4/4 个条目带原文出处
+      示例出处：demo-ch1.pdf 第 1 页 / d1-p1-c1
+      引文：第1章 函数与极限本章讨论函数的概念、数列的极限与函数的极限。...
+
+[6/7] 导出与检索验证
+      OK Markdown 导出 758 字符
+      OK LaTeX 导出 981 字符
+      OK 相关问题能召回到证据
+      命中 p3 coverage=1.0 「1.2 数列的极限数列极限的严格定义使用 ε-N 语言描述：...」
+      OK 无关问题零召回（据此回答「材料未涉及」）
+
+[7/7] 越权与异常路径
+      OK 他人无法读取该材料
+      OK 他人无法读取该任务
+      OK 学生无法访问管理接口
+      OK 损坏文件被拒并给出原因：PDF 无法打开：Failed to open file 'C:\\Us
+
+================================================================
+端到端自检通过：注册 → 上传 → 解析 → 整理 → 结果 → 导出 → 检索 → 越权拦截，全部正常

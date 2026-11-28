@@ -1,0 +1,7 @@
+{
+  "personal_patch_check": "passed",
+  "shared_patch_checks": 3,
+  "reconstructed_files_compared": 10,
+  "result": "补丁可应用到提供的原始v1.2，应用后与复现工程的10个变动文件文本完全一致",
+  "no_database_or_env_files": true
+}

@@ -1,0 +1,60 @@
+diff --git a/frontend/src/views/SelfTestView.vue b/frontend/src/views/SelfTestView.vue
+index f45abde..e7e5195 100644
+--- a/frontend/src/views/SelfTestView.vue
++++ b/frontend/src/views/SelfTestView.vue
+@@ -99,6 +99,19 @@
+               <el-tag v-if="currentItem.knowledge_name" type="info" size="small">
+                 {{ currentItem.knowledge_name }}
+               </el-tag>
++              <!-- 入口 ②：答题时就能看出处（不必等交卷） -->
++              <el-tag
++                v-if="currentItem.evidence_page || currentItem.evidence_chunk_key"
++                type="info"
++                size="small"
++                class="evidence-trigger"
++                role="button"
++                tabindex="0"
++                @click="openItemEvidence(currentItem)"
++                @keydown.enter.prevent="openItemEvidence(currentItem)"
++              >
++                出处：第 {{ currentItem.evidence_page }} 页
++              </el-tag>
+             </div>
+           </div>
+ 
+@@ -171,7 +184,17 @@
+             {{ item.is_correct ? '答对' : '答错' }}
+           </el-tag>
+           <span>第 {{ i + 1 }} 题</span>
+-          <el-tag v-if="item.evidence_page" type="info" size="small">
++          <!-- 入口 ②：点出处标签打开抽屉。自测题只存了 chunk_key 与页码，没有原句，所以抽屉里不高亮 -->
++          <el-tag
++            v-if="item.evidence_page || item.evidence_chunk_key"
++            type="info"
++            size="small"
++            class="evidence-trigger"
++            role="button"
++            tabindex="0"
++            @click="openItemEvidence(item)"
++            @keydown.enter.prevent="openItemEvidence(item)"
++          >
+             出处：第 {{ item.evidence_page }} 页
+           </el-tag>
+         </div>
+@@ -210,6 +233,16 @@ import { ElMessage } from 'element-plus'
+ import http from '@/utils/http'
+ import PageHeader from '@/components/PageHeader.vue'
+ import EmptyState from '@/components/EmptyState.vue'
++import { openEvidence } from '@/utils/evidenceBus'
++
++// 题目只带 evidence_chunk_key / evidence_page 两个平铺字段，
++// 抽屉认的是 evidence 对象，这里转一道，页面别处不用改。
++function openItemEvidence(item) {
++  openEvidence({
++    chunk_key: item?.evidence_chunk_key || '',
++    page_num: item?.evidence_page ?? null
++  })
++}
+ 
+ const router = useRouter()
+ 
