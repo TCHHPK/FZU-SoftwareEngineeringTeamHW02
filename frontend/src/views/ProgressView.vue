@@ -116,8 +116,15 @@ async function tick() {
         ? '整理完成（部分内容有告警，结果页会显示）'
         : '整理完成，正在打开结果…'
       stop()
-      // 稍等一下让用户看到 100%，再跳到结果页
-      setTimeout(() => router.push(`/sessions/${route.params.id}/result`), 800)
+      // 稍等一下让用户看到 100%，再跳到结果页。
+      // 例外：从结果页点「查看执行轨迹」进来时带 ?trace=1，此时不能跳走，
+      // 否则刚展开的轨迹会被 800ms 后的跳转吃掉（这是集成时发现的真问题）。
+      if (route.query.trace === "1") {
+        traceOpen.value = true
+        loadTrace()
+      } else {
+        setTimeout(() => router.push(`/sessions/${route.params.id}/result`), 800)
+      }
       return
     }
 

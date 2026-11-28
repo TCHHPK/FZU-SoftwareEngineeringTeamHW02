@@ -32,8 +32,11 @@ TOTAL_SCORE = 100.0
 OPTION_LETTERS = "ABCD"
 
 # 判断题的等价写法
-_TRUE_WORDS = {"对", "正确", "是", "true", "t", "1", "√"}
-_FALSE_WORDS = {"错", "错误", "否", "false", "f", "0", "×"}
+# 判断题的对错词表。A/B 也收录：题库里判断题答案常存成选项字母，
+# 而学生在界面上点的是「正确/错误」，两者必须能互相映射
+# （陈瑀涵的集成用例就是这么测的：correct='A' + answer='正确' 应判对）。
+_TRUE_WORDS = {"对", "正确", "是", "真", "true", "t", "1", "√", "a"}
+_FALSE_WORDS = {"错", "错误", "否", "假", "false", "f", "0", "×", "b"}
 
 
 class QuizError(Exception):
@@ -83,7 +86,7 @@ def create_test(conn: sqlite3.Connection, *, user_id: int, session_id: int,
     return int(cursor.lastrowid)
 
 
-def build_items_job(test_id: int) -> None:
+def build_items_job(test_id: int, question_types: list[str] | None = None) -> None:
     """后台任务：出题并落库。
 
     刻意自己开连接：FastAPI 的请求级连接在响应结束后会被关闭，
@@ -91,7 +94,7 @@ def build_items_job(test_id: int) -> None:
     """
     with business_db() as conn:
         try:
-            build_items(conn, test_id)
+            build_items(conn, test_id, question_types=question_types)
         except Exception as exc:  # noqa: BLE001 - 出题失败不应让进程崩
             conn.execute(
                 "UPDATE self_tests SET status = 'failed', error_message = ? WHERE test_id = ?",
@@ -99,7 +102,8 @@ def build_items_job(test_id: int) -> None:
             )
 
 
-def build_items(conn: sqlite3.Connection, test_id: int) -> int:
+def build_items(conn: sqlite3.Connection, test_id: int, *,
+                question_types: list[str] | None = None) -> int:
     """按 test 的设置生成题目，成功后把状态推进到 ready。"""
     test = conn.execute("SELECT * FROM self_tests WHERE test_id = ?", (test_id,)).fetchone()
     if test is None:
@@ -116,7 +120,12 @@ def build_items(conn: sqlite3.Connection, test_id: int) -> int:
         raise QuizError("该任务没有可用知识点")
 
     # ① 优先用陈瑀涵的 Agent 出题；② 没有就退化为确定性构造
-    items = _agent_items(conn, session_id, kps, count) or _template_items(kps, count)
+    items = _agent_items(conn, session_id, kps, count, question_types=question_types)
+    if not items:
+        # 要判断题时不能静默降级成单选：用户以为在做判断，实际是单选，判分口径也不同
+        if question_types and question_types != ["single"]:
+            raise QuizError("当前无法生成所选题型，请配置模型后重试", 409)
+        items = _template_items(kps, count)
 
     if not items:
         raise QuizError("知识点不足，无法出题", 409)
@@ -215,7 +224,7 @@ def _clean_name(raw: object) -> str:
 
 
 def _agent_items(conn: sqlite3.Connection, session_id: int, kps: list[dict],
-                 count: int) -> list[dict] | None:
+                 count: int, *, question_types: list[str] | None = None) -> list[dict] | None:
     """调用陈瑀涵的 Agent 出题模块；不存在或失败都返回 None，由调用方兜底。"""
     try:
         from app.agents import quiz as agent_quiz  # 该模块由陈瑀涵提供
@@ -226,7 +235,8 @@ def _agent_items(conn: sqlite3.Connection, session_id: int, kps: list[dict],
     if not callable(generate):
         return None
     try:
-        items = generate(conn, session_id=session_id, knowledge_points=kps, count=count)
+        items = generate(conn, session_id=session_id, knowledge_points=kps, count=count,
+                         question_types=question_types)
     except Exception:  # noqa: BLE001 - Agent 出题失败不能影响接口可用性
         return None
     if not isinstance(items, list) or not items:
@@ -244,7 +254,7 @@ def _agent_items(conn: sqlite3.Connection, session_id: int, kps: list[dict],
             continue
         cleaned.append({
             "knowledge_name": str(raw.get("knowledge_name") or ""),
-            "question_type": "single",
+            "question_type": str(raw.get("question_type") or "single"),
             "stem": stem,
             "options": [str(o) for o in options[:4]],
             "answer": answer,
@@ -506,7 +516,14 @@ def _judge(question_type: str, correct: str, user_answer: str) -> bool:
     if not user_norm:
         return False
     if question_type == "judge":
-        return _judge_bool(correct_norm) == _judge_bool(user_norm)
+        correct_bool = _judge_bool(correct_norm)
+        user_bool = _judge_bool(user_norm)
+        # 认不出来的答案一律判错。
+        # 曾经直接比较两个 None，导致「胡乱」和「胡乱」被判成相同（None == None），
+        # 乱填也算对，整卷白送 100 分。
+        if correct_bool is None or user_bool is None:
+            return False
+        return correct_bool == user_bool
     return correct_norm == user_norm
 
 

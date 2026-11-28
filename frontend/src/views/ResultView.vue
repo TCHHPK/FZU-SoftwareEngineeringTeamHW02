@@ -145,6 +145,15 @@
         <el-button type="primary" plain @click="goReviewPack">
           生成复习包
         </el-button>
+        <!--
+          K5：任务完成后再看执行轨迹。
+          进度页在完成 800ms 后会跳回结果页，轨迹按钮根本来不及点，
+          所以这里给一个完成态的入口（带 ?trace=1，进度页据此不自动跳走）。
+        -->
+        <el-button plain
+                   @click="router.push(`/sessions/${route.params.id}/progress?trace=1`)">
+          查看执行轨迹
+        </el-button>
         <!-- 后续还有课件时，从这里追加材料，会与已有材料合并重新整理 -->
         <el-button
           v-if="['success', 'partial'].includes(status)"

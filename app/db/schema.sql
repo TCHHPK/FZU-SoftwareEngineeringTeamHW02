@@ -252,9 +252,39 @@ CREATE TABLE IF NOT EXISTS wrong_questions (
     mastered           INTEGER NOT NULL DEFAULT 0,
     last_wrong_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_at         TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- v1.3.0 K4（今日待复习）：FSRS 调度字段。
+    -- 老库由 conn._BUSINESS_MIGRATIONS 用 PRAGMA 守卫补列（SQLite 不支持 ADD COLUMN IF NOT EXISTS），
+    -- 新建库直接在建表时带上，保证「只有 schema.sql」也能建出完整结构（队友的测试就是这么建库的）。
+    state              TEXT NOT NULL DEFAULT 'new'
+                       CHECK (state IN ('new', 'learning', 'review', 'relearning')),
+    stability          REAL NOT NULL DEFAULT 0,
+    difficulty         REAL NOT NULL DEFAULT 0,
+    due_at             TEXT,
+    review_count       INTEGER NOT NULL DEFAULT 0,
+    last_review_at     TEXT,
     UNIQUE (user_id, source_type, source_id)
 );
 CREATE INDEX IF NOT EXISTS idx_wq_user_kp ON wrong_questions(user_id, knowledge_name);
+-- v1.3.0 K4：到期队列按 (user_id, due_at) 取；状态筛选按 (user_id, state)
+CREATE INDEX IF NOT EXISTS idx_wq_due ON wrong_questions(user_id, due_at);
+CREATE INDEX IF NOT EXISTS idx_wq_state ON wrong_questions(user_id, state);
+
+-- v1.3.0 K5（Agent 执行轨迹）：整理过程的阶段流水线记录。
+-- 由 agents/pipeline.py 的 ProgressReporter.report 逐条写入；
+-- detail_json 只存工具名、耗时、证据通过与丢弃条数，不存模型原文。
+CREATE TABLE IF NOT EXISTS session_traces (
+    trace_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id  INTEGER NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
+    seq         INTEGER NOT NULL DEFAULT 0,
+    stage       TEXT    NOT NULL DEFAULT '',
+    status      TEXT    NOT NULL DEFAULT 'running'
+                CHECK (status IN ('running', 'ok', 'failed')),
+    message     TEXT    NOT NULL DEFAULT '',
+    detail_json TEXT    NOT NULL DEFAULT '{}',
+    started_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ended_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_trace_session ON session_traces(session_id, seq);
 
 -- U15 图形导图邻接表，节点由导图后端负责生成和更新。
 CREATE TABLE IF NOT EXISTS mindmap_nodes (
