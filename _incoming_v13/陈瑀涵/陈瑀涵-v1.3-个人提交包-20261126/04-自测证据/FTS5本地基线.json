@@ -1,0 +1,14 @@
+{
+  "type": "local_FTS5_benchmark_not_vector_benchmark",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.14",
+  "documents": 5,
+  "questions": 20,
+  "repetitions": 10,
+  "calls": 200,
+  "median_ms": 0.4094,
+  "p95_ms": 0.7476,
+  "max_ms": 1.1219,
+  "chunk_count": 20,
+  "note": "本地内存库、预热后、单进程。未测试目标2核4G服务器、向量编码、常驻内存与并发。"
+}

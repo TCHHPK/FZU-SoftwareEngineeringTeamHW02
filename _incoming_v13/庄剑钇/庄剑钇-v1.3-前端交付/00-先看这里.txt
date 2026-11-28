@@ -1,0 +1,51 @@
+庄剑钇 · v1.3 前端交付（11.27）
+================================
+
+一句话：三个出处入口 + 轨迹时间线 + 演示向导 + 导图定位，全部写完，
+并在「陈佳慧 v1.3 三个页面」上做真点击验证通过。
+
+
+怎么用这个包
+------------
+
+1. 先读 `04-交接单.md`（10 分钟），里面写了契约核对结果、实测数据、
+   两个实现坑，以及需要谁配合什么。
+
+2. `01-新增与改动文件/` —— 直接覆盖进仓库，保持目录结构：
+       frontend/src/App.vue
+       frontend/src/components/EvidenceDrawer.vue     （新）
+       frontend/src/components/TraceTimeline.vue      （新）
+       frontend/src/components/DemoGuide.vue          （新）
+       frontend/src/components/MindMapGraph.vue       （改）
+       frontend/src/utils/quoteLocate.js              （新）
+       frontend/src/utils/evidenceBus.js              （新）
+       frontend/src/utils/evidenceMock.js             （新，接口上线后可删）
+       frontend/src/views/ProgressView.vue            （改）
+
+3. `02-需陈佳慧合入/` —— 她的三个页面我一行没改。里面有 .patch
+   （git apply 即可）和 片段说明.md（补丁打不上时照着手改）。
+
+4. `03-自测证据/` —— 8 张截图，都是真 Chrome 点出来截的，不是画的。
+
+5. `05-可选-组件自测页/` —— 一个 /dev/zjy 自测页，能在没有后端的情况下
+   复现抽屉三态、轨迹失败、导图定位、演示向导。不想在主干留这条路由，
+   整目录不进仓库也完全不影响功能。
+
+
+两条红线，我没碰
+----------------
+
+  style.css、ResultView.vue、SelfTestView.vue、WrongBookView.vue
+  以及全部后端文件。
+
+  App.vue 我动了（挂两个全局组件），属于公共文件，
+  合并前请徐张睿看一眼，回滚就是删那两行。
+
+
+一个必须知道的依赖
+------------------
+
+  主干目前没有 EmptyState / PageHeader / StatsCard / WeaknessChart /
+  utils/wrongStats 这五个文件（梁倩、吴雅晴 11.26 / 11.29 交付项）。
+  陈佳慧的三个页面 import 了它们，缺了会直接构建失败。
+  我在本地是写了 5 个占位组件才跑起来的，占位不要提交。

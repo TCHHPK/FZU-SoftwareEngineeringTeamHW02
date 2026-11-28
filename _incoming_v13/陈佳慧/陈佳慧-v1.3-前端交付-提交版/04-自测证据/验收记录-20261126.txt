@@ -1,0 +1,57 @@
+陈佳慧 v1.3.0 前端交付 · 验收记录
+环境：Windows / Node v24.21.0 / 基线 course-note-agent-v1.2.0 / 生成时间 2026-11-26 23:10
+
+== 1. 依赖安装：npm install ==
+up to date in 994ms
+
+== 2. 构建：npm run build ==
+dist/assets/login-bg-B2ayjC66.jpg           62.59 kB
+dist/assets/ChatView-Cu9TAaDy.css            0.38 kB │ gzip:   0.24 kB
+dist/assets/UploadView-D89DYQxO.css          0.46 kB │ gzip:   0.19 kB
+dist/assets/SessionsView-eSDjQH4a.css        0.70 kB │ gzip:   0.26 kB
+dist/assets/EmptyState-BJQ0SnRg.css          1.35 kB │ gzip:   0.47 kB
+dist/assets/RegisterView-CoyaBRoi.css        1.40 kB │ gzip:   0.62 kB
+dist/assets/LoginView-iUVPKQN7.css           2.05 kB │ gzip:   0.85 kB
+dist/assets/ReviewPackView-DuoKUrUB.css      2.46 kB │ gzip:   0.62 kB
+dist/assets/MindMapView-Co8Ds6IK.css         3.28 kB │ gzip:   1.11 kB
+dist/assets/SelfTestView-CSWsKavo.css        4.80 kB │ gzip:   1.02 kB
+dist/assets/WrongBookView-BG2_UbwU.css       5.14 kB │ gzip:   1.31 kB
+dist/assets/index-BRaj95pL.css             363.04 kB │ gzip:  48.75 kB
+dist/assets/RegisterView-CGhP4CR9.js         1.68 kB │ gzip:   0.94 kB
+dist/assets/EmptyState-CFaMrOMu.js           1.77 kB │ gzip:   0.75 kB
+dist/assets/LoginView-Dh4NRcV0.js            1.93 kB │ gzip:   1.09 kB
+dist/assets/ProgressView-Bklnsj7X.js         2.74 kB │ gzip:   1.56 kB
+dist/assets/SessionsView-rMQiga5l.js         2.94 kB │ gzip:   1.44 kB
+dist/assets/ChatView-BSnuN47l.js             3.52 kB │ gzip:   2.04 kB
+dist/assets/UploadView-BNKivXLY.js           5.99 kB │ gzip:   2.97 kB
+dist/assets/ReviewPackView-BPuouhuD.js       8.48 kB │ gzip:   3.78 kB
+dist/assets/ResultView-k3K2xVa4.js           9.23 kB │ gzip:   3.72 kB
+dist/assets/SelfTestView-DZh3jUG4.js         9.36 kB │ gzip:   3.93 kB
+dist/assets/WrongBookView-DRT7PYMi.js       13.52 kB │ gzip:   5.41 kB
+dist/assets/MindMapView-DgNixnZa.js         13.59 kB │ gzip:   5.88 kB
+dist/assets/index-C8HKHXwf.js            1,062.72 kB │ gzip: 345.05 kB
+✓ built in 688ms
+
+== 3. mock 清零：grep -r "USE_MOCK|MOCK_ITEMS|MOCK_LIST" frontend/src ==
+（无输出：0 处，mock 已删除）
+
+== 4. 现有前端单测：node --test tests/*.mjs ==
+✔ empty response never creates fake knowledge nodes (0.811ms)
+✔ nested backend tree preserves page, evidence and hierarchical nodes (0.5258ms)
+✔ flat adjacency list sorted by seq becomes a nested tree (1.7307ms)
+✔ preview uses real note chapters and source page, not synthetic content (0.3142ms)
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+
+== 5. 补丁可应用性：git apply --check（在 v1.2.0 干净前端副本上） ==
+exit code = 0
+git : Checking patch frontend/src/router/index.js...
+ 
+Checking patch frontend/src/views/ResultView.vue...
+Checking patch frontend/src/views/ReviewPackView.vue...
+Checking patch frontend/src/views/SelfTestView.vue...
+Checking patch frontend/src/views/WrongBookView.vue...
+
+== 6. 清理 ==
+生成后删除构建沙箱与解包目录；交付包内 01-个人代码 与 patch 内容一致。

@@ -1,6 +1,9 @@
 <template>
-  <div style="padding: 40px; max-width: 820px; margin: 0 auto;">
-    <h2>{{ appendMode ? '补充材料' : '上传课件' }}</h2>
+  <div class="upload-page">
+    <PageHeader
+      :title="appendMode ? '补充材料' : '上传课件'"
+      :subtitle="appendMode ? '在现有任务上补充新材料，重新合并整理生成新笔记' : '上传课件材料，AI 自动整理生成笔记'"
+    />
 
     <!-- 追加材料时说明当前任务已有的材料，避免用户以为在新建任务 -->
     <el-alert
@@ -8,7 +11,7 @@
       type="info"
       show-icon
       :closable="false"
-      style="margin-bottom: 16px;"
+      class="upload-alert"
     >
       <template #title>
         将追加到《{{ appendCourse }}》（当前已有 {{ appendDocIds.length }} 份材料）
@@ -17,8 +20,8 @@
     </el-alert>
 
     <!-- 可选：排除写错的旧材料。系统不会自动判定哪句对错，由使用者决定带哪几份 -->
-    <el-card v-if="appendMode && appendDocs.length" shadow="never" style="margin-bottom: 16px;">
-      <div style="font-size: 13px; color: #606266; margin-bottom: 8px;">
+    <el-card v-if="appendMode && appendDocs.length" shadow="never" class="append-card">
+      <div class="muted-label">
         选择本次要参与整理的材料（默认全选）：
       </div>
       <el-checkbox-group v-model="selectedDocIds">
@@ -27,24 +30,24 @@
           :key="d.doc_id"
           :label="d.doc_id"
           :value="d.doc_id"
-          style="display: block; margin-bottom: 4px;"
+          class="append-doc-item"
         >
           {{ d.source_file }}
-          <span v-if="d.chunk_count" style="color: #909399; font-size: 12px;">
+          <span v-if="d.chunk_count" class="muted-text">
             （{{ d.chunk_count }} 段）
           </span>
         </el-checkbox>
       </el-checkbox-group>
-      <div style="margin-top: 8px;">
+      <div class="append-actions">
         <el-button size="small" text type="primary" @click="selectAllDocs">全选</el-button>
         <el-button size="small" text @click="selectedDocIds = []">全不选</el-button>
-        <span style="color: #e6a23c; font-size: 12px;">
+        <span class="warn-text">
           提示：若旧材料里某段表述有误，取消勾选它，本次整理就不会带上。
         </span>
       </div>
     </el-card>
 
-    <el-form label-width="80px" style="margin-top: 12px;">
+    <el-form label-width="80px" class="upload-form">
       <el-form-item label="课程">
         <!-- filterable + allow-create：既能选已有课程，也能直接输入新课程名 -->
         <el-select
@@ -54,7 +57,7 @@
           default-first-option
           :disabled="appendMode"
           placeholder="选择或直接输入课程名（如：软件工程）"
-          style="width: 100%;"
+          class="upload-select"
         >
           <el-option v-for="c in courseOptions" :key="c" :label="c" :value="c" />
         </el-select>
@@ -68,7 +71,7 @@
           :limit="1"
           :on-change="handleFileChange"
           :on-remove="handleRemove"
-          style="width: 100%;"
+          class="upload-dragger"
         >
           <el-icon class="el-icon--upload"><upload-filled /></el-icon>
           <div class="el-upload__text">
@@ -99,6 +102,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
 import http from '@/utils/http'
+import PageHeader from '@/components/PageHeader.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -251,29 +255,81 @@ async function submitUpload() {
 </script>
 
 <style scoped>
+.upload-page {
+  padding: var(--space-2);
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.upload-alert {
+  margin-bottom: var(--space-4);
+}
+
+.append-card {
+  margin-bottom: var(--space-4);
+}
+
+.muted-label {
+  font-size: var(--font-size-base);
+  color: var(--color-text-regular);
+  margin-bottom: var(--space-2);
+}
+
+.muted-text {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.warn-text {
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+}
+
+.append-doc-item {
+  display: block;
+  margin-bottom: var(--space-1);
+}
+
+.append-actions {
+  margin-top: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.upload-form {
+  margin-top: var(--space-3);
+}
+
+.upload-select,
+.upload-dragger {
+  width: 100%;
+}
+
 /* 毛玻璃拖拽上传框 */
 :deep(.el-upload-dragger) {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  background-color: rgba(255, 255, 255, 0.4) !important;
-  border: 1px dashed rgba(255, 255, 255, 0.8) !important;
+  background-color: var(--color-bg-glass) !important;
+  border: 1px dashed var(--color-bg-glass-strong) !important;
 }
 :deep(.el-upload-dragger:hover) {
-  background-color: rgba(255, 255, 255, 0.6) !important;
+  background-color: var(--color-bg-glass-strong) !important;
 }
 
 /* 毛玻璃下拉框 */
 :deep(.el-select__wrapper) {
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
-  background-color: rgba(255, 255, 255, 0.2) !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2) !important;
+  background-color: var(--color-bg-glass) !important;
+  box-shadow: inset 0 0 0 1px var(--color-border-light) !important;
 }
 
 /* 毛玻璃输入框 */
 :deep(.el-input__wrapper) {
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
-  background-color: rgba(255, 255, 255, 0.2) !important;
+  background-color: var(--color-bg-glass) !important;
 }
 </style>

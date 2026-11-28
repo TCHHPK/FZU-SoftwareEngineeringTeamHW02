@@ -1,0 +1,37 @@
+diff --git a/frontend/src/views/ResultView.vue b/frontend/src/views/ResultView.vue
+index f95be52..b27041a 100644
+--- a/frontend/src/views/ResultView.vue
++++ b/frontend/src/views/ResultView.vue
+@@ -75,16 +75,21 @@
+               <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
+                 <strong>{{ item.name }}</strong>
+                 <!-- 出处按页去重：同一页出现多次只渲染一个页码标签 -->
++                <!-- 入口 ①：点页码标签打开出处抽屉（抽屉挂在 App.vue，这里只传 evidence） -->
+                 <el-tag
+                   v-for="(ev, ei) in uniqueEvidence(item.evidence)"
+                   :key="ei"
+                   size="small"
+                   type="info"
++                  class="evidence-trigger"
++                  role="button"
++                  tabindex="0"
++                  @click="openEvidence(ev)"
++                  @keydown.enter.prevent="openEvidence(ev)"
+                 >
+                   {{ evidenceLabel(ev) }}
+                 </el-tag>
+-                <SourceBadge v-if="item.evidence && item.evidence.length" :source="item.evidence[0]" />
+-                <el-tag v-else type="danger" size="small">无出处</el-tag>
++                <el-tag v-if="!item.evidence || !item.evidence.length" type="danger" size="small">无出处</el-tag>
+               </div>
+               <p v-if="item.definition"
+                  style="margin: 8px 0 0 0; line-height: 1.7; color: #303133;">
+@@ -160,7 +165,7 @@ import { computed, onMounted, ref } from 'vue'
+ import { useRoute, useRouter } from 'vue-router'
+ import { ElMessage } from 'element-plus'
+ import http from '@/utils/http'
+-import SourceBadge from '@/components/SourceBadge.vue'
++import { openEvidence } from '@/utils/evidenceBus'
+ 
+ const route = useRoute()
+ const router = useRouter()

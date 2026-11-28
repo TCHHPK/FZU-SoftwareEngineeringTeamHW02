@@ -1,0 +1,44 @@
+陈佳慧 Beta（v1.3.0）前端提交包（2026-11-26）
+
+一、这个包里有什么
+  01-个人代码/           5 个文件，目录结构与仓库一致（frontend/src/...）
+                         SelfTestView.vue    改（答题卡 / 题型题量 / 逐题对照 / 删 mock / A32 提示）
+                         ReviewPackView.vue  新增（复习包 K1 + 冲刺计划 K2）
+                         WrongBookView.vue   改（统计卡 / 筛选器 / 今日待复习队列 / 删 mock）
+                         ResultView.vue      改（出处按页去重 / 生成复习包入口）
+                         router/index.js     改（登记 /review-pack 一行）
+  陈佳慧-v1.3-前端增量.patch   基于 course-note-agent-v1.2.0 源码的增量补丁
+  02-共享文件片段/        给梁倩的一段侧栏菜单 HTML（BasicLayout.vue 归她，我不改）
+  03-交接与说明/          交接单（改动清单 / 影响面 / 自测证据 / 回滚 / 未完成项）
+  04-自测证据/            验收记录-20261126.txt（构建日志、mock 清零、单测、补丁可应用性）
+
+二、怎么合（两种方式，选一种）
+  方式 A（推荐，按补丁）：在 v1.2.0 源码的 course-note-agent 目录下
+      git switch -c feature/frontend-pages-cjh
+      git apply --check "解压后的陈佳慧-v1.3-前端增量.patch 完整路径"
+      git apply        "同一路径"
+  方式 B（按文件覆盖）：把 01-个人代码/frontend 整个覆盖到仓库 frontend 同名路径。
+
+三、合并前必须先有的文件（我的页面引用了它们，缺一个就构建失败）
+  frontend/src/style.css                     梁倩（设计令牌）
+  frontend/src/components/PageHeader.vue     梁倩
+  frontend/src/components/EmptyState.vue     梁倩
+  frontend/src/components/StatsCard.vue      吴雅晴
+  frontend/src/components/WeaknessChart.vue  吴雅晴
+  frontend/src/utils/wrongStats.js           吴雅晴
+  建议顺序：梁倩 → 吴雅晴 → 沈文驰后端 → 陈瑀涵 question_types → 我。
+
+四、自测（我这边已跑过，结果为第四节的原始记录）
+  cd frontend && npm install && npm run build      → ✓ built，四个页面 chunk 都产出
+  grep -r "USE_MOCK" frontend/src                  → 应为空
+  node --test frontend/tests/*.mjs                 → 4 passed
+  git apply --check 陈佳慧-v1.3-前端增量.patch      → exit 0
+
+五、回滚
+  整体：git checkout -- frontend/src && 删除 frontend/src/views/ReviewPackView.vue
+  单页：四个页面互相独立，单独 revert 任一文件不影响其他页。
+
+六、还没做的（不是隐瞒）
+  没有浏览器点页与真实接口联调：本机没有跑起来的后端和演示账号，只做了构建与静态检查。
+  12.03 统合后需要一次真机走查：自测页选题型→答题卡跳题→交卷看对照；复习包页生成→导出；
+  错题页筛选→今日队列→重做。五个端点的真实响应字段以沈文驰实现为准，与我读的契约一致。

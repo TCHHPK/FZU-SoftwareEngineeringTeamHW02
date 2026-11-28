@@ -1,0 +1,107 @@
+--- a/app/services/quiz.py
++++ b/app/services/quiz.py
+@@ -83,7 +83,7 @@
+     return int(cursor.lastrowid)
+ 
+ 
+-def build_items_job(test_id: int) -> None:
++def build_items_job(test_id: int, question_types: list[str] | None = None) -> None:
+     """后台任务：出题并落库。
+ 
+     刻意自己开连接：FastAPI 的请求级连接在响应结束后会被关闭，
+@@ -91,7 +91,7 @@
+     """
+     with business_db() as conn:
+         try:
+-            build_items(conn, test_id)
++            build_items(conn, test_id, question_types=question_types)
+         except Exception as exc:  # noqa: BLE001 - 出题失败不应让进程崩
+             conn.execute(
+                 "UPDATE self_tests SET status = 'failed', error_message = ? WHERE test_id = ?",
+@@ -99,7 +99,7 @@
+             )
+ 
+ 
+-def build_items(conn: sqlite3.Connection, test_id: int) -> int:
++def build_items(conn: sqlite3.Connection, test_id: int, *, question_types: list[str] | None = None) -> int:
+     """按 test 的设置生成题目，成功后把状态推进到 ready。"""
+     test = conn.execute("SELECT * FROM self_tests WHERE test_id = ?", (test_id,)).fetchone()
+     if test is None:
+@@ -116,7 +116,12 @@
+         raise QuizError("该任务没有可用知识点")
+ 
+     # ① 优先用陈瑀涵的 Agent 出题；② 没有就退化为确定性构造
+-    items = _agent_items(conn, session_id, kps, count) or _template_items(kps, count)
++    items = _agent_items(conn, session_id, kps, count, question_types=question_types)
++    if not items:
++        if question_types and question_types != ["single"]:
++            # 无模型时不能把判断题请求静默改为单选。
++            raise QuizError("当前无法生成所选题型，请配置模型后重试", 409)
++        items = _template_items(kps, count)
+ 
+     # 分值分配：不能简单用 100/n（3 题会得到 33.33×3=99.99），
+     # 让最后一项吸收余数，保证满分正好 100。
+@@ -140,9 +145,9 @@
+             )
+         conn.execute(
+             """UPDATE self_tests
+-                  SET status = 'ready', total_score = ?, question_count = ?, error_message = ''
++                  SET status = 'ready', total_score = ?, error_message = ''
+                 WHERE test_id = ?""",
+-            (round(sum(scores), 2), len(items), test_id),
++            (round(sum(scores), 2), test_id),
+         )
+     return len(items)
+ 
+@@ -205,7 +210,7 @@
+ 
+ 
+ def _agent_items(conn: sqlite3.Connection, session_id: int, kps: list[dict],
+-                 count: int) -> list[dict] | None:
++                 count: int, *, question_types: list[str] | None = None) -> list[dict] | None:
+     """调用陈瑀涵的 Agent 出题模块；不存在或失败都返回 None，由调用方兜底。"""
+     try:
+         from app.agents import quiz as agent_quiz  # 该模块由陈瑀涵提供
+@@ -216,7 +221,7 @@
+     if not callable(generate):
+         return None
+     try:
+-        items = generate(conn, session_id=session_id, knowledge_points=kps, count=count)
++        items = generate(conn, session_id=session_id, knowledge_points=kps, count=count, question_types=question_types)
+     except Exception:  # noqa: BLE001 - Agent 出题失败不能影响接口可用性
+         return None
+     if not isinstance(items, list) or not items:
+@@ -234,7 +239,7 @@
+             continue
+         cleaned.append({
+             "knowledge_name": str(raw.get("knowledge_name") or ""),
+-            "question_type": "single",
++            "question_type": raw.get("question_type", "single"),
+             "stem": stem,
+             "options": [str(o) for o in options[:4]],
+             "answer": answer,
+@@ -345,7 +350,10 @@
+         "test_id": int(test["test_id"]),
+         "course_name": test["course_name"],
+         "status": test["status"],
+-        "question_count": len(items),
++        "question_count": int(test["question_count"]),
++        "target_count": int(test["question_count"]),
++        "actual_count": len(items),
++        "shortfall": len(items) < int(test["question_count"]),
+         "total_score": float(test["total_score"] or TOTAL_SCORE),
+         "score": float(test["score"] or 0),
+         "correct_count": int(test["correct_count"] or 0),
+@@ -461,7 +469,11 @@
+     if not user_norm:
+         return False
+     if question_type == "judge":
+-        return _judge_bool(correct_norm) == _judge_bool(user_norm)
++        # Agent 与前端选项用A/B，旧题库仍可能用true/false。
++        canonical = {"a": "true", "b": "false"}
++        expected = _judge_bool(canonical.get(correct_norm, correct_norm))
++        actual = _judge_bool(canonical.get(user_norm, user_norm))
++        return expected is not None and actual is not None and expected == actual
+     return correct_norm == user_norm
+ 
+ 

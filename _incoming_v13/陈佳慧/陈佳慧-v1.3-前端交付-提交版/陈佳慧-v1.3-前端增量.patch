@@ -1,0 +1,1950 @@
+diff --git a/frontend/src/router/index.js b/frontend/src/router/index.js
+index 25053a1..debc194 100644
+--- a/frontend/src/router/index.js
++++ b/frontend/src/router/index.js
+@@ -24,6 +24,7 @@ const routes = [
+       { path: 'sessions', name: 'Sessions', component: () => import('@/views/SessionsView.vue') },
+       { path: 'self-tests', name: 'SelfTest', component: () => import('@/views/SelfTestView.vue') },
+       { path: 'wrong-book', name: 'WrongBook', component: () => import('@/views/WrongBookView.vue') },
++      { path: 'review-pack', name: 'ReviewPack', component: () => import('@/views/ReviewPackView.vue') },
+       { path: 'sessions/:id/progress', name: 'Progress', component: () => import('@/views/ProgressView.vue') },
+       { path: 'sessions/:id/result', name: 'Result', component: () => import('@/views/ResultView.vue') },
+       { path: 'sessions/:id/mindmap', name: 'MindMap', component: () => import('@/views/MindMapView.vue') },
+diff --git a/frontend/src/views/ResultView.vue b/frontend/src/views/ResultView.vue
+index 3a04fb7..1db8bb5 100644
+--- a/frontend/src/views/ResultView.vue
++++ b/frontend/src/views/ResultView.vue
+@@ -74,7 +74,13 @@
+                  style="margin-bottom: 16px; padding: 12px 14px; background: #fafafa; border-radius: 6px;">
+               <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px;">
+                 <strong>{{ item.name }}</strong>
+-                <el-tag v-for="(ev, ei) in item.evidence" :key="ei" size="small" type="info">
++                <!-- 出处按页去重：同一页出现多次只渲染一个页码标签 -->
++                <el-tag
++                  v-for="(ev, ei) in uniqueEvidence(item.evidence)"
++                  :key="ei"
++                  size="small"
++                  type="info"
++                >
+                   {{ evidenceLabel(ev) }}
+                 </el-tag>
+                 <SourceBadge v-if="item.evidence && item.evidence.length" :source="item.evidence[0]" />
+@@ -130,6 +136,10 @@
+         <el-button type="success" :loading="exporting === 'tex'" @click="exportFile('tex')">
+           导出 LaTeX
+         </el-button>
++        <!-- K1：进复习包页，把这份结果聚合成五章并导出 Word -->
++        <el-button type="primary" plain @click="goReviewPack">
++          生成复习包
++        </el-button>
+         <!-- 后续还有课件时，从这里追加材料，会与已有材料合并重新整理 -->
+         <el-button
+           v-if="['success', 'partial'].includes(status)"
+@@ -198,6 +208,27 @@ function evidenceLabel(ev) {
+   return ev.chapter_title || '出处未知'
+ }
+ 
++// 出处按页去重：一条知识点的同一页出处只保留一个标签，
++// 避免「第 1 页」在屏幕上堆叠三次（key 用页码，无页码时退化为章节名）。
++function uniqueEvidence(evidence) {
++  const seen = new Set()
++  const result = []
++  for (const ev of evidence || []) {
++    const key = ev?.page_num
++      ? `p:${ev.page_num}`
++      : (ev?.slide_index ? `s:${ev.slide_index}` : `c:${ev?.chapter_title || ''}`)
++    if (seen.has(key)) continue
++    seen.add(key)
++    result.push(ev)
++  }
++  return result
++}
++
++// 带着当前 session 跳复习包页，页面会自动预选这份任务
++function goReviewPack() {
++  router.push({ path: '/review-pack', query: { session: route.params.id } })
++}
++
+ async function load() {
+   loading.value = true
+   errorMessage.value = ''
+diff --git a/frontend/src/views/ReviewPackView.vue b/frontend/src/views/ReviewPackView.vue
+new file mode 100644
+index 0000000..3afeb44
+--- /dev/null
++++ b/frontend/src/views/ReviewPackView.vue
+@@ -0,0 +1,491 @@
++<template>
++  <div class="page">
++    <PageHeader
++      title="复习包与冲刺计划"
++      subtitle="一份课件聚合成笔记 / 考点 / 导图 / 自测卷 / 错题五章，可整包导出 Word；再按考试日期倒排每天复习什么。"
++    />
++
++    <!-- 任务选择：两个功能共用 -->
++    <el-card class="glass-card" shadow="never">
++      <el-form label-width="90px">
++        <el-form-item label="整理任务">
++          <el-select
++            v-model="sessionId"
++            placeholder="选择一个已完成的任务"
++            style="width: 100%;"
++            :loading="loadingSessions"
++          >
++            <el-option
++              v-for="s in sessions"
++              :key="s.session_id"
++              :label="`#${s.session_id} ${s.course_name || '未命名课程'}（${s.source_file || ''}）`"
++              :value="s.session_id"
++            />
++          </el-select>
++        </el-form-item>
++      </el-form>
++
++      <EmptyState
++        v-if="!loadingSessions && sessions.length === 0"
++        state="empty"
++        text="还没有已完成的整理任务：先上传课件并整理一份，再来生成复习包"
++      >
++        <el-button type="primary" @click="router.push('/upload')">去上传课件</el-button>
++      </EmptyState>
++    </el-card>
++
++    <el-tabs v-model="activeTab" class="tabs">
++      <!-- ================= K1 复习包 ================= -->
++      <el-tab-pane label="复习包" name="pack">
++        <el-card class="glass-card" shadow="never">
++          <div class="toolbar">
++            <el-button type="primary" :loading="creatingPack" @click="createPack">
++              生成复习包
++            </el-button>
++            <el-button
++              v-if="packId"
++              type="success"
++              :loading="exporting"
++              @click="exportPack"
++            >导出 Word</el-button>
++            <span v-if="generatedAt" class="toolbar__meta">生成于 {{ generatedAt }}</span>
++          </div>
++
++          <EmptyState
++            v-if="packState === 'loading'"
++            state="loading"
++            text="正在聚合五章内容…"
++          />
++          <EmptyState
++            v-else-if="packState === 'error'"
++            state="error"
++            :text="packError"
++          >
++            <el-button @click="createPack">重试</el-button>
++          </EmptyState>
++          <EmptyState
++            v-else-if="!packId"
++            state="empty"
++            text="选好任务后点「生成复习包」，十秒左右就能拿到五章与导出文件"
++          />
++
++          <template v-else>
++            <div class="chapter-grid">
++              <div
++                v-for="ch in chapters"
++                :key="ch.key"
++                class="chapter"
++                :class="{ 'is-empty': ch.empty }"
++              >
++                <div class="chapter__head">
++                  <span class="chapter__title">{{ ch.title || chapterTitle(ch.key) }}</span>
++                  <el-tag
++                    size="small"
++                    :type="ch.empty ? 'info' : 'success'"
++                  >{{ ch.empty ? '空章' : `${ch.item_count} 项` }}</el-tag>
++                </div>
++                <p class="chapter__body">
++                  {{ ch.empty ? '本次未生成此项' : `已聚合 ${ch.item_count} 项，导出 Word 后可见完整内容` }}
++                </p>
++              </div>
++            </div>
++
++            <el-alert
++              type="info"
++              :closable="false"
++              show-icon
++              style="margin-top: var(--space-4);"
++              title="预览口径"
++              description="契约 3.1 只返回五章的元信息（标题 / 条目数 / 是否空章），完整正文在导出的 Word 里；空章按约定写「本次未生成此项」，导出不会为凑章临时生成导图。"
++            />
++          </template>
++        </el-card>
++      </el-tab-pane>
++
++      <!-- ================= K2 考前冲刺计划 ================= -->
++      <el-tab-pane label="冲刺计划" name="plan">
++        <el-card class="glass-card" shadow="never">
++          <el-form label-width="90px" class="plan-form">
++            <el-form-item label="考试日期">
++              <el-date-picker
++                v-model="examDate"
++                type="date"
++                value-format="YYYY-MM-DD"
++                placeholder="选择考试日期"
++                :disabled-date="disablePast"
++                style="width: 200px;"
++              />
++            </el-form-item>
++            <el-form-item label="每天时长">
++              <el-input-number v-model="dailyMinutes" :min="5" :max="480" :step="5" />
++              <span class="form-unit">分钟 / 天</span>
++            </el-form-item>
++            <el-form-item>
++              <el-button type="primary" :loading="creatingPlan" @click="createPlan">
++                生成计划
++              </el-button>
++            </el-form-item>
++          </el-form>
++
++          <el-alert
++            v-if="planError"
++            type="error"
++            :closable="false"
++            show-icon
++            :title="planError"
++          />
++
++          <EmptyState
++            v-if="planState === 'loading'"
++            state="loading"
++            text="正在按薄弱度 / 重要度 / 到期紧迫度排期…"
++          />
++          <EmptyState
++            v-else-if="!plan"
++            state="empty"
++            text="填考试日期与每天可用时长，生成从今天到考前的每日任务表"
++          />
++
++          <template v-else>
++            <div class="plan-summary">
++              共 <b>{{ plan.days.length }}</b> 天，平均每天
++              <b>{{ avgMinutes }}</b> 分钟；权重：薄弱 {{ weights.weakness }} /
++              重要度 {{ weights.importance }} / 到期 {{ weights.urgency }}
++            </div>
++
++            <div class="plan-days">
++              <div v-for="day in plan.days" :key="day.date" class="plan-day">
++                <div class="plan-day__head">
++                  <span class="plan-day__date">{{ day.date }}</span>
++                  <el-tag size="small" type="info">{{ day.total_minutes }} 分钟</el-tag>
++                </div>
++                <el-empty
++                  v-if="!day.items || day.items.length === 0"
++                  description="这一天没有安排任务"
++                  :image-size="60"
++                />
++                <ul v-else class="plan-items">
++                  <li v-for="(it, i) in day.items" :key="i" class="plan-item">
++                    <span class="plan-item__name">{{ it.knowledge_name }}</span>
++                    <span class="plan-item__minutes">{{ it.minutes }} 分钟</span>
++                    <span class="plan-item__reason">{{ it.reason }}</span>
++                  </li>
++                </ul>
++              </div>
++            </div>
++          </template>
++        </el-card>
++      </el-tab-pane>
++    </el-tabs>
++  </div>
++</template>
++
++<script setup>
++import { computed, onMounted, ref } from 'vue'
++import { useRoute, useRouter } from 'vue-router'
++import { ElMessage } from 'element-plus'
++import http from '@/utils/http'
++import PageHeader from '@/components/PageHeader.vue'
++import EmptyState from '@/components/EmptyState.vue'
++
++const route = useRoute()
++const router = useRouter()
++
++const activeTab = ref('pack')
++
++const sessions = ref([])
++const loadingSessions = ref(false)
++const sessionId = ref(null)
++
++// —— K1 复习包 ——
++const creatingPack = ref(false)
++const exporting = ref(false)
++const packId = ref(null)
++const chapters = ref([])
++const generatedAt = ref('')
++const packState = ref('idle') // idle | loading | error
++const packError = ref('')
++
++// —— K2 冲刺计划 ——
++const examDate = ref('')
++const dailyMinutes = ref(60)
++const creatingPlan = ref(false)
++const plan = ref(null)
++const planState = ref('idle')
++const planError = ref('')
++
++const weights = computed(() => plan.value?.weights || { weakness: 0.5, importance: 0.3, urgency: 0.2 })
++
++const avgMinutes = computed(() => {
++  const days = plan.value?.days || []
++  if (days.length === 0) return 0
++  const total = days.reduce((sum, d) => sum + (Number(d.total_minutes) || 0), 0)
++  return Math.round(total / days.length)
++})
++
++const CHAPTER_TITLES = {
++  notes: '一、笔记要点',
++  points: '二、考点清单',
++  mindmap: '三、思维导图',
++  quiz: '四、自测卷',
++  wrong: '五、错题清单'
++}
++
++function chapterTitle(key) {
++  return CHAPTER_TITLES[key] || key
++}
++
++function disablePast(date) {
++  const today = new Date()
++  today.setHours(0, 0, 0, 0)
++  return date.getTime() < today.getTime()
++}
++
++onMounted(async () => {
++  await loadSessions()
++  // 从结果页 / 自测页带 ?session= 进来时预选任务
++  const fromQuery = Number(route.query.session)
++  if (fromQuery && sessions.value.some(s => s.session_id === fromQuery)) {
++    sessionId.value = fromQuery
++  }
++})
++
++async function loadSessions() {
++  loadingSessions.value = true
++  try {
++    const list = await http.get('/sessions')
++    sessions.value = (list || []).filter(s => ['success', 'partial'].includes(s.status))
++    if (sessionId.value === null && sessions.value.length > 0) {
++      sessionId.value = sessions.value[0].session_id
++    }
++  } catch (e) {
++    ElMessage.error('读取任务列表失败：' + (e?.message || '网络错误'))
++  } finally {
++    loadingSessions.value = false
++  }
++}
++
++// ---------------------------------------------------------------- K1
++async function createPack() {
++  if (!sessionId.value) return ElMessage.warning('请先选择一个整理任务')
++  creatingPack.value = true
++  packState.value = 'loading'
++  packError.value = ''
++  try {
++    // POST /api/sessions/{id}/review-pack（无 body 时后端按默认 include_mindmap=true 聚合）
++    const data = await http.post(`/sessions/${sessionId.value}/review-pack`, {})
++    packId.value = data.pack_id
++    chapters.value = data.chapters || []
++    generatedAt.value = data.generated_at || ''
++    packState.value = 'idle'
++    ElMessage.success('复习包已生成')
++  } catch (e) {
++    // 409：同一 session 正在生成中；404：任务不存在或不属于本人
++    packError.value = e?.response?.status === 409
++      ? '这个任务正在生成复习包，等几秒再点一次'
++      : (e?.message || '生成失败，请稍后重试')
++    packState.value = 'error'
++  } finally {
++    creatingPack.value = false
++  }
++}
++
++async function exportPack() {
++  if (!packId.value) return
++  exporting.value = true
++  try {
++    // 拦截器对 blob 已做特殊处理，返回值就是 Blob
++    const blob = await http.get(`/review-packs/${packId.value}/export`, {
++      params: { fmt: 'docx' },
++      responseType: 'blob'
++    })
++    const url = URL.createObjectURL(blob)
++    const a = document.createElement('a')
++    const course = sessions.value.find(s => s.session_id === sessionId.value)?.course_name || '课程'
++    a.href = url
++    a.download = `${String(course).replace(/[\\/:*?"<>|]/g, '_')}-复习包-v1.3.0.docx`
++    document.body.appendChild(a)
++    a.click()
++    document.body.removeChild(a)
++    URL.revokeObjectURL(url)
++    ElMessage.success(`已导出 ${a.download}`)
++  } catch (e) {
++    if (!e?.message) ElMessage.error('导出失败，请稍后重试')
++  } finally {
++    exporting.value = false
++  }
++}
++
++// ---------------------------------------------------------------- K2
++async function createPlan() {
++  if (!sessionId.value) return ElMessage.warning('请先选择一个整理任务')
++  if (!examDate.value) return ElMessage.warning('请先选择考试日期')
++  creatingPlan.value = true
++  planState.value = 'loading'
++  planError.value = ''
++  try {
++    // POST /api/sessions/{id}/review-plan
++    const data = await http.post(`/sessions/${sessionId.value}/review-plan`, {
++      exam_date: examDate.value,
++      daily_minutes: dailyMinutes.value
++    })
++    plan.value = data
++    planState.value = 'idle'
++  } catch (e) {
++    // 400：考试日期早于今天 / 时长 ≤ 0；404：任务不存在
++    const status = e?.response?.status
++    if (status === 400) {
++      planError.value = e?.message || '考试日期或每日时长不合法'
++    } else if (status === 404) {
++      planError.value = '任务不存在或不属于本人'
++    } else {
++      planError.value = e?.message || '生成计划失败，请稍后重试'
++    }
++    planState.value = 'idle'
++    plan.value = null
++  } finally {
++    creatingPlan.value = false
++  }
++}
++</script>
++
++<style scoped>
++.page {
++  max-width: 980px;
++  margin: 0 auto;
++  padding: var(--space-6) var(--space-5) var(--space-10);
++}
++
++.tabs {
++  margin-top: var(--space-2);
++}
++
++.toolbar {
++  display: flex;
++  align-items: center;
++  gap: var(--space-3);
++  flex-wrap: wrap;
++  margin-bottom: var(--space-4);
++}
++
++.toolbar__meta {
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
++}
++
++/* —— 五章卡片 —— */
++.chapter-grid {
++  display: grid;
++  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
++  gap: var(--space-3);
++}
++
++.chapter {
++  border: 1px solid var(--color-border-light);
++  border-radius: var(--radius-md);
++  padding: var(--space-4);
++  background: var(--color-bg-elevated);
++}
++
++.chapter.is-empty {
++  background: var(--color-bg-page);
++}
++
++.chapter__head {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: var(--space-2);
++  margin-bottom: var(--space-2);
++}
++
++.chapter__title {
++  font-weight: 600;
++  color: var(--color-text-primary);
++}
++
++.chapter__body {
++  margin: 0;
++  font-size: var(--font-size-sm);
++  line-height: 1.6;
++  color: var(--color-text-secondary);
++}
++
++/* —— 冲刺计划 —— */
++.plan-form {
++  margin-bottom: var(--space-2);
++}
++
++.form-unit {
++  margin-left: var(--space-2);
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
++}
++
++.plan-summary {
++  font-size: var(--font-size-base);
++  color: var(--color-text-regular);
++  margin-bottom: var(--space-4);
++}
++
++.plan-summary b {
++  color: var(--color-primary);
++}
++
++.plan-days {
++  display: grid;
++  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
++  gap: var(--space-3);
++}
++
++.plan-day {
++  border: 1px solid var(--color-border-light);
++  border-radius: var(--radius-md);
++  padding: var(--space-4);
++  background: var(--color-bg-elevated);
++}
++
++.plan-day__head {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  margin-bottom: var(--space-3);
++}
++
++.plan-day__date {
++  font-weight: 600;
++  color: var(--color-text-primary);
++}
++
++.plan-items {
++  list-style: none;
++  margin: 0;
++  padding: 0;
++}
++
++.plan-item {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: baseline;
++  gap: var(--space-2);
++  padding: var(--space-2) 0;
++  border-top: 1px solid var(--color-border-light);
++}
++
++.plan-item__name {
++  font-size: var(--font-size-base);
++  color: var(--color-text-primary);
++}
++
++.plan-item__minutes {
++  font-size: var(--font-size-sm);
++  color: var(--color-primary);
++}
++
++.plan-item__reason {
++  flex-basis: 100%;
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
++  line-height: 1.6;
++}
++</style>
+diff --git a/frontend/src/views/SelfTestView.vue b/frontend/src/views/SelfTestView.vue
+index 5bc40ad..f45abde 100644
+--- a/frontend/src/views/SelfTestView.vue
++++ b/frontend/src/views/SelfTestView.vue
+@@ -1,14 +1,9 @@
+ <template>
+   <div class="page">
+-    <div class="page-head">
+-      <h2>智能自测</h2>
+-      <el-tag v-if="USE_MOCK" type="warning" size="small">
+-        模拟数据（后端接口上线后把 USE_MOCK 改成 false）
+-      </el-tag>
+-    </div>
+-    <p class="hint">
+-      选一份已整理好的课件，系统出题；交卷后逐题显示对错、正确答案、解析和出处页码。
+-    </p>
++    <PageHeader
++      title="智能自测"
++      subtitle="选一份已整理好的课件，系统按你选的题型与题量出题；交卷后逐题对照我的答案与正确答案。"
++    />
+ 
+     <!-- 第一步：选任务、组卷 -->
+     <el-card v-if="!paper" class="glass-card" shadow="never">
+@@ -29,67 +24,145 @@
+           </el-select>
+         </el-form-item>
+ 
++        <el-form-item label="题型">
++          <el-checkbox-group v-model="questionTypes">
++            <el-checkbox value="single">单选题</el-checkbox>
++            <el-checkbox value="judge">判断题</el-checkbox>
++          </el-checkbox-group>
++        </el-form-item>
++
+         <el-form-item label="题量">
+           <el-select v-model="questionCount" style="width: 120px;">
+             <el-option :value="3" label="3 题" />
+             <el-option :value="5" label="5 题" />
++            <el-option :value="8" label="8 题" />
+           </el-select>
+         </el-form-item>
+ 
+         <el-form-item>
+-          <el-button type="primary" :loading="creating" @click="createTest">生成自测</el-button>
++          <el-button
++            type="primary"
++            :loading="creating"
++            :disabled="questionTypes.length === 0"
++            @click="createTest"
++          >生成自测</el-button>
++          <span v-if="questionTypes.length === 0" class="form-tip">至少选一种题型</span>
+         </el-form-item>
+       </el-form>
+ 
+-      <el-alert
++      <EmptyState
+         v-if="!loadingSessions && sessions.length === 0"
+-        type="warning"
+-        :closable="false"
+-        show-icon
+-        title="还没有已完成的整理任务"
+-        description="先到「上传课件」上传并整理一份课件，再来做自测。"
+-      />
++        state="empty"
++        text="还没有已完成的整理任务：先到「上传课件」上传并整理一份课件，再来做自测"
++      >
++        <el-button type="primary" @click="router.push('/upload')">去上传课件</el-button>
++      </EmptyState>
+     </el-card>
+ 
+-    <!-- 第二步：答题 -->
++    <!-- 第二步：答题（左侧答题卡 + 右侧题目） -->
+     <el-card v-else-if="!result" class="glass-card" shadow="never">
+-      <div class="paper-head">
+-        <span>第 {{ currentIndex + 1 }} / {{ paper.items.length }} 题</span>
+-        <el-tag v-if="currentItem.knowledge_name" type="info" size="small">
+-          {{ currentItem.knowledge_name }}
+-        </el-tag>
+-      </div>
+-
+-      <div class="stem">{{ currentItem.stem }}</div>
+-
+-      <el-radio-group v-model="answers[currentIndex]" class="options">
+-        <el-radio
+-          v-for="opt in optionsOf(currentItem)"
+-          :key="opt.value"
+-          :label="opt.value"
+-          :value="opt.value"
+-          border
+-        >
+-          {{ opt.label }}
+-        </el-radio>
+-      </el-radio-group>
+-
+-      <div class="actions">
+-        <el-button :disabled="currentIndex === 0" @click="currentIndex--">上一题</el-button>
+-        <el-button
+-          v-if="currentIndex < paper.items.length - 1"
+-          type="primary"
+-          @click="currentIndex++"
+-        >下一题</el-button>
+-        <el-button v-else type="success" :loading="submitting" @click="submit">交卷</el-button>
++      <div class="paper-layout">
++        <!-- 答题卡 -->
++        <aside class="sheet">
++          <div class="sheet__title">
++            答题卡
++            <span class="sheet__count">已答 {{ answeredCount }} / {{ paper.items.length }}</span>
++          </div>
++          <div class="sheet__grid">
++            <button
++              v-for="(item, i) in paper.items"
++              :key="item.item_id"
++              type="button"
++              class="sheet__cell"
++              :class="{
++                'is-done': !!answers[i],
++                'is-active': i === currentIndex
++              }"
++              :title="`第 ${i + 1} 题${answers[i] ? '（已答）' : '（未答）'}`"
++              @click="currentIndex = i"
++            >{{ i + 1 }}</button>
++          </div>
++          <div class="sheet__legend">
++            <span class="legend-dot is-done" />已答
++            <span class="legend-dot is-blank" />未答
++          </div>
++        </aside>
++
++        <!-- 题目 -->
++        <section class="paper-main">
++          <div class="paper-head">
++            <span>第 {{ currentIndex + 1 }} / {{ paper.items.length }} 题</span>
++            <div class="paper-head__tags">
++              <el-tag size="small" type="info">
++                {{ currentItem.question_type === 'judge' ? '判断题' : '单选题' }}
++              </el-tag>
++              <el-tag v-if="currentItem.knowledge_name" type="info" size="small">
++                {{ currentItem.knowledge_name }}
++              </el-tag>
++            </div>
++          </div>
++
++          <div class="stem">{{ currentItem.stem }}</div>
++
++          <el-radio-group v-model="answers[currentIndex]" class="options">
++            <el-radio
++              v-for="opt in optionsOf(currentItem)"
++              :key="opt.value"
++              :label="opt.value"
++              :value="opt.value"
++              border
++            >
++              {{ opt.label }}
++            </el-radio>
++          </el-radio-group>
++
++          <div class="actions">
++            <el-button :disabled="currentIndex === 0" @click="currentIndex--">上一题</el-button>
++            <el-button
++              v-if="currentIndex < paper.items.length - 1"
++              type="primary"
++              @click="currentIndex++"
++            >下一题</el-button>
++            <el-button
++              v-else
++              type="success"
++              :loading="submitting"
++              :disabled="answeredCount < paper.items.length"
++              @click="submit"
++            >交卷</el-button>
++            <el-button
++              v-if="answeredCount < paper.items.length"
++              text
++              type="primary"
++              @click="jumpToFirstUnanswered"
++            >跳到未答题</el-button>
++          </div>
++        </section>
+       </div>
+     </el-card>
+ 
+-    <!-- 第三步：批改结果 -->
++    <!-- 第三步：批改结果 + 逐题对照 -->
+     <el-card v-else class="glass-card" shadow="never">
+       <div class="score-line">
+         得分 <b>{{ result.score }}</b> / 100
+-        <span class="score-sub">答对 {{ result.correct_count }} 题，答错 {{ result.wrong_count }} 题</span>
++        <span class="score-sub">
++          答对 {{ result.correct_count }} 题，答错 {{ result.wrong_count }} 题
++        </span>
++      </div>
++
++      <el-alert
++        v-if="shortfallText"
++        type="warning"
++        :closable="false"
++        show-icon
++        :title="shortfallText"
++        description="后端按可用知识点出了实际题数，未静默改写你要的题量（A32 修复口径）。"
++        style="margin-bottom: 16px;"
++      />
++
++      <div class="compare-head">
++        <span>逐题对照</span>
++        <span class="compare-head__tip">同一题内并列显示「我的答案」与「正确答案」</span>
+       </div>
+ 
+       <div v-for="(item, i) in result.items" :key="item.item_id" class="result-item">
+@@ -104,13 +177,27 @@
+         </div>
+ 
+         <div class="result-stem">{{ stemOf(item.item_id) }}</div>
+-        <div class="result-answer">正确答案：<b>{{ item.correct_answer }}</b></div>
++
++        <div class="result-answers">
++          <div class="answer-cell" :class="item.is_correct ? 'is-right' : 'is-wrong'">
++            <span class="answer-cell__label">我的答案</span>
++            <b>{{ myAnswerOf(item.item_id) }}</b>
++          </div>
++          <div class="answer-cell is-correct">
++            <span class="answer-cell__label">正确答案</span>
++            <b>{{ item.correct_answer }}</b>
++          </div>
++        </div>
++
+         <div class="result-analysis">{{ item.analysis || '（后端未返回解析）' }}</div>
+       </div>
+ 
+       <div class="actions">
+         <el-button type="primary" @click="reset">再测一次</el-button>
+-        <el-button @click="router.push('/wrong-book')">去错题本</el-button>
++        <el-button type="success" plain @click="router.push('/wrong-book')">去错题本</el-button>
++        <el-button @click="router.push({ path: '/review-pack', query: { session: sessionId } })">
++          生成复习包
++        </el-button>
+       </div>
+     </el-card>
+   </div>
+@@ -121,9 +208,8 @@ import { computed, onMounted, reactive, ref } from 'vue'
+ import { useRouter } from 'vue-router'
+ import { ElMessage } from 'element-plus'
+ import http from '@/utils/http'
+-
+-// ⚠️ 后端接口上线后，把这里改成 false 即可切到真实接口
+-const USE_MOCK = false
++import PageHeader from '@/components/PageHeader.vue'
++import EmptyState from '@/components/EmptyState.vue'
+ 
+ const router = useRouter()
+ 
+@@ -131,28 +217,35 @@ const sessions = ref([])
+ const loadingSessions = ref(false)
+ const sessionId = ref(null)
+ const questionCount = ref(5)
++// 题型：与契约 SelfTestCreate.question_types 一致（single | judge）
++const questionTypes = ref(['single'])
+ 
+ const creating = ref(false)
+ const submitting = ref(false)
+ 
+-const paper = ref(null) // 取卷结果：{ test_id, items: [...] }
++const paper = ref(null) // 取卷结果：{ test_id, status, target_count, actual_count, shortfall, items }
+ const currentIndex = ref(0)
+ const answers = reactive([]) // 与 paper.items 一一对应
+ const result = ref(null) // 交卷结果：{ score, correct_count, wrong_count, items }
+ 
+ const currentItem = computed(() =>
+-  paper.value ? paper.value.items[currentIndex.value] : {}
++  paper.value ? (paper.value.items[currentIndex.value] || {}) : {}
+ )
+ 
++const answeredCount = computed(() => answers.filter(a => !!a).length)
++
++// A32：题数不足时不再静默改写，后端用 target/actual/shortfall 三个字段标明
++const shortfallText = computed(() => {
++  const p = paper.value
++  if (!p || !p.shortfall) return ''
++  return `你要 ${p.target_count || p.question_count} 题，实际出了 ${p.actual_count || p.items?.length || 0} 题（知识点不足）`
++})
++
+ onMounted(loadSessions)
+ 
+ async function loadSessions() {
+   loadingSessions.value = true
+   try {
+-    if (USE_MOCK) {
+-      sessions.value = MOCK_SESSIONS
+-      return
+-    }
+     const list = await http.get('/sessions')
+     // 只有整理完成（success / partial）的任务才能做自测
+     sessions.value = (list || []).filter(s => ['success', 'partial'].includes(s.status))
+@@ -165,35 +258,33 @@ async function loadSessions() {
+ 
+ async function createTest() {
+   if (!sessionId.value) return ElMessage.warning('请先选择一个整理任务')
++  if (questionTypes.value.length === 0) return ElMessage.warning('至少选一种题型')
++
+   creating.value = true
+   try {
+-    if (USE_MOCK) {
+-      paper.value = {
+-        test_id: 1,
+-        items: MOCK_ITEMS.slice(0, questionCount.value)
+-      }
+-    } else {
+-      // 组卷：POST /api/self-tests → 拿 test_id
+-      const created = await http.post('/self-tests', {
+-        session_id: sessionId.value,
+-        question_count: questionCount.value,
+-        scope_text: ''
+-      })
+-      // 取卷：GET /api/self-tests/{id}（答案不下发）
+-      // 后端是异步出题（接口先返回 draft），这里轮询到 ready 为止，最多等 20 秒
++    // 组卷：POST /api/self-tests → 立刻返回 test_id（出题在后台跑）
++    const created = await http.post('/self-tests', {
++      session_id: sessionId.value,
++      question_count: questionCount.value,
++      question_types: questionTypes.value,
++      scope_text: ''
++    })
++    // 取卷：GET /api/self-tests/{id}（答案不下发），轮询到 ready 为止，最多等 20 秒
++    paper.value = await http.get(`/self-tests/${created.test_id}`)
++    let tries = 0
++    while (!['ready', 'graded', 'failed'].includes(paper.value?.status) && tries < 40) {
++      await new Promise(resolve => setTimeout(resolve, 500))
+       paper.value = await http.get(`/self-tests/${created.test_id}`)
+-      let tries = 0
+-      while (!['ready', 'graded', 'failed'].includes(paper.value?.status) && tries < 40) {
+-        await new Promise(resolve => setTimeout(resolve, 500))
+-        paper.value = await http.get(`/self-tests/${created.test_id}`)
+-        tries += 1
+-      }
+-      if (paper.value?.status === 'failed') {
+-        throw new Error(paper.value.error_message || '出题失败，请重新组卷')
+-      }
+-      if (!paper.value?.items?.length) {
+-        throw new Error('题目还在生成中，请稍后重试')
+-      }
++      tries += 1
++    }
++    if (paper.value?.status === 'failed') {
++      throw new Error(paper.value.error_message || '出题失败，请重新组卷')
++    }
++    if (!paper.value?.items?.length) {
++      throw new Error('题目还在生成中，请稍后重试')
++    }
++    if (paper.value.shortfall) {
++      ElMessage.warning(shortfallText.value)
+     }
+ 
+     currentIndex.value = 0
+@@ -225,51 +316,41 @@ function optionsOf(item) {
+   })
+ }
+ 
++function jumpToFirstUnanswered() {
++  const i = answers.findIndex(a => !a)
++  if (i >= 0) currentIndex.value = i
++}
++
+ async function submit() {
+-  if (answers.some(a => !a)) {
++  if (answeredCount.value < paper.value.items.length) {
+     return ElMessage.warning('还有题目没作答，先补全再交卷')
+   }
+   submitting.value = true
+   try {
+-    if (USE_MOCK) {
+-      result.value = gradeLocally(paper.value.items, answers)
+-    } else {
+-      // 交卷：POST /api/self-tests/{id}/submit
+-      result.value = await http.post(`/self-tests/${paper.value.test_id}/submit`, {
+-        answers: paper.value.items.map((item, i) => ({
+-          item_id: item.item_id,
+-          answer: answers[i]
+-        }))
+-      })
+-    }
++    // 交卷：POST /api/self-tests/{id}/submit
++    // A30：仅 ready 判分；submitted 冲突返回 409，graded 幂等返回原判分结果
++    result.value = await http.post(`/self-tests/${paper.value.test_id}/submit`, {
++      answers: paper.value.items.map((item, i) => ({
++        item_id: item.item_id,
++        answer: answers[i]
++      }))
++    })
+     ElMessage.success('交卷成功')
+   } catch (e) {
+-    ElMessage.error('交卷失败：' + (e?.message || '网络错误'))
++    const msg = String(e?.message || '')
++    if (e?.response?.status === 409 || msg.includes('冲突') || msg.includes('状态')) {
++      ElMessage.warning('这张卷已交过或仍在判分，请刷新取回原判分结果')
++    }
+   } finally {
+     submitting.value = false
+   }
+ }
+ 
+-// 模拟批改：真实环境由后端判分，这里只用于本地预览
+-function gradeLocally(items, ans) {
+-  const graded = items.map((item, i) => {
+-    const ok = String(ans[i]).trim().toUpperCase() === String(item.answer).trim().toUpperCase()
+-    return {
+-      item_id: item.item_id,
+-      is_correct: ok,
+-      correct_answer: item.answer,
+-      analysis: item.analysis,
+-      evidence_page: item.evidence_page
+-    }
+-  })
+-  const correct = graded.filter(g => g.is_correct).length
+-  return {
+-    score: Math.round((correct / graded.length) * 100),
+-    correct_count: correct,
+-    total: graded.length,
+-    wrong_count: graded.length - correct,
+-    items: graded
+-  }
++// 逐题对照用：取我在卷面上的作答（交卷后后端不回传我的答案，从前端 answers 取）
++function myAnswerOf(itemId) {
++  const i = paper.value?.items?.findIndex(x => x.item_id === itemId) ?? -1
++  if (i < 0) return '未作答'
++  return answers[i] || '未作答'
+ }
+ 
+ function stemOf(itemId) {
+@@ -281,129 +362,151 @@ function reset() {
+   paper.value = null
+   result.value = null
+   currentIndex.value = 0
++  answers.length = 0
+ }
+-
+-// ---------- 以下为模拟数据，后端接口上线后可删掉 ----------
+-const MOCK_SESSIONS = [
+-  { session_id: 8, course_name: '软件工程', source_file: '9_副本.pdf', status: 'success' }
+-]
+-
+-const MOCK_ITEMS = [
+-  {
+-    item_id: 11,
+-    seq: 1,
+-    question_type: 'single',
+-    stem: '关于「构件」与「对象」的区别，下列说法正确的是？',
+-    options: [
+-      'A 构件是运行时实例，对象是可部署单元',
+-      'B 构件是可部署单元，对象是运行时实例',
+-      'C 两者没有区别，只是叫法不同',
+-      'D 构件只能包含一个对象'
+-    ],
+-    knowledge_name: '构件与对象的区别',
+-    answer: 'B',
+-    analysis: '构件是可独立部署的单元；对象是运行时创建的实例，构件通过接口对外提供服务。',
+-    evidence_page: 5
+-  },
+-  {
+-    item_id: 12,
+-    seq: 2,
+-    question_type: 'judge',
+-    stem: '「一个构件只能提供一个接口」——这个说法对吗？',
+-    knowledge_name: '构件接口',
+-    answer: '错',
+-    analysis: '一个构件可以提供多个接口，接口是构件对外服务的契约。',
+-    evidence_page: 6
+-  },
+-  {
+-    item_id: 13,
+-    seq: 3,
+-    question_type: 'single',
+-    stem: '下列哪一项最符合「开闭原则」的含义？',
+-    options: [
+-      'A 对扩展开放，对修改关闭',
+-      'B 对修改开放，对扩展关闭',
+-      'C 所有代码都必须公开',
+-      'D 模块之间不允许依赖'
+-    ],
+-    knowledge_name: '开闭原则',
+-    answer: 'A',
+-    analysis: '开闭原则要求软件实体对扩展开放、对修改关闭，通过抽象与多态实现。',
+-    evidence_page: 12
+-  },
+-  {
+-    item_id: 14,
+-    seq: 4,
+-    question_type: 'judge',
+-    stem: '「构件必须通过明确定义的接口对外提供服务」——这个说法对吗？',
+-    knowledge_name: '构件接口',
+-    answer: '对',
+-    analysis: '构件通过接口（提供接口 / 需求接口）与外界交互，接口是构件的对外契约。',
+-    evidence_page: 7
+-  },
+-  {
+-    item_id: 15,
+-    seq: 5,
+-    question_type: 'single',
+-    stem: '构件级设计的主要产出是什么？',
+-    options: [
+-      'A 需求规格说明书',
+-      'B 构件图、接口描述与构件级设计类图',
+-      'C 项目进度计划',
+-      'D 用户手册'
+-    ],
+-    knowledge_name: '构件级设计',
+-    answer: 'B',
+-    analysis: '构件级设计细化设计模型，产出构件、接口、部署关系等设计制品。',
+-    evidence_page: 3
+-  }
+-]
+ </script>
+ 
+ <style scoped>
+ .page {
+-  max-width: 860px;
++  max-width: 980px;
+   margin: 0 auto;
+-  padding: 24px 20px 40px;
++  padding: var(--space-6) var(--space-5) var(--space-10);
++}
++
++.form-tip {
++  margin-left: var(--space-3);
++  font-size: var(--font-size-sm);
++  color: var(--color-danger);
++}
++
++/* —— 答题区两栏 —— */
++.paper-layout {
++  display: grid;
++  grid-template-columns: 180px 1fr;
++  gap: var(--space-6);
++  align-items: start;
++}
++
++@media (max-width: 720px) {
++  .paper-layout {
++    grid-template-columns: 1fr;
++  }
++}
++
++/* —— 答题卡 —— */
++.sheet {
++  border: 1px solid var(--color-border-light);
++  border-radius: var(--radius-md);
++  padding: var(--space-4);
++  background: var(--color-bg-elevated);
++}
++
++.sheet__title {
++  display: flex;
++  align-items: baseline;
++  justify-content: space-between;
++  gap: var(--space-2);
++  font-size: var(--font-size-base);
++  font-weight: 600;
++  color: var(--color-text-primary);
++  margin-bottom: var(--space-3);
++}
++
++.sheet__count {
++  font-size: var(--font-size-sm);
++  font-weight: 400;
++  color: var(--color-text-secondary);
++}
++
++.sheet__grid {
++  display: grid;
++  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
++  gap: var(--space-2);
++}
++
++.sheet__cell {
++  width: 100%;
++  aspect-ratio: 1 / 1;
++  border: 1px solid var(--color-border);
++  border-radius: var(--radius-sm);
++  background: var(--color-bg-elevated);
++  color: var(--color-text-regular);
++  font-size: var(--font-size-base);
++  cursor: pointer;
++  transition: background-color var(--transition-fast), border-color var(--transition-fast);
++}
++
++.sheet__cell:hover {
++  border-color: var(--color-primary-light);
++}
++
++.sheet__cell.is-done {
++  background: var(--color-primary);
++  border-color: var(--color-primary);
++  color: var(--color-bg-elevated);
+ }
+ 
+-.page-head {
++.sheet__cell.is-active {
++  outline: 2px solid var(--color-primary-dark);
++  outline-offset: 1px;
++}
++
++.sheet__legend {
+   display: flex;
+   align-items: center;
+-  gap: 12px;
+-  flex-wrap: wrap;
++  gap: var(--space-2);
++  margin-top: var(--space-3);
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
+ }
+ 
+-.page-head h2 {
+-  margin: 0;
++.legend-dot {
++  width: 10px;
++  height: 10px;
++  border-radius: var(--radius-full);
++  display: inline-block;
+ }
+ 
+-.hint {
+-  color: #606266;
+-  font-size: 13px;
+-  margin: 6px 0 18px;
++.legend-dot.is-done {
++  background: var(--color-primary);
++}
++
++.legend-dot.is-blank {
++  background: var(--color-bg-elevated);
++  border: 1px solid var(--color-border);
++}
++
++/* —— 题目区 —— */
++.paper-main {
++  min-width: 0;
+ }
+ 
+ .paper-head {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+-  margin-bottom: 16px;
+-  color: #606266;
++  gap: var(--space-3);
++  margin-bottom: var(--space-4);
++  color: var(--color-text-regular);
++}
++
++.paper-head__tags {
++  display: flex;
++  gap: var(--space-2);
+ }
+ 
+ .stem {
+-  font-size: 16px;
++  font-size: var(--font-size-md);
+   line-height: 1.7;
+-  margin-bottom: 18px;
+-  color: #303133;
++  margin-bottom: var(--space-5);
++  color: var(--color-text-primary);
+ }
+ 
+ .options {
+   display: flex;
+   flex-direction: column;
+   align-items: flex-start;
+-  gap: 10px;
++  gap: var(--space-2);
+ }
+ 
+ .options :deep(.el-radio) {
+@@ -411,58 +514,114 @@ const MOCK_ITEMS = [
+ }
+ 
+ .actions {
+-  margin-top: 24px;
++  margin-top: var(--space-6);
+   display: flex;
+-  gap: 12px;
++  gap: var(--space-3);
+   flex-wrap: wrap;
+ }
+ 
++/* —— 结果区 —— */
+ .score-line {
+-  font-size: 18px;
+-  margin-bottom: 20px;
++  font-size: var(--font-size-lg);
++  margin-bottom: var(--space-5);
+ }
+ 
+ .score-line b {
+-  font-size: 26px;
+-  color: #409eff;
++  font-size: var(--font-size-title);
++  color: var(--color-primary);
+ }
+ 
+ .score-sub {
+-  margin-left: 16px;
+-  color: #909399;
+-  font-size: 13px;
++  margin-left: var(--space-4);
++  color: var(--color-text-secondary);
++  font-size: var(--font-size-sm);
++}
++
++.compare-head {
++  display: flex;
++  align-items: baseline;
++  gap: var(--space-3);
++  margin-bottom: var(--space-3);
++  font-weight: 600;
++  color: var(--color-text-primary);
++}
++
++.compare-head__tip {
++  font-size: var(--font-size-sm);
++  font-weight: 400;
++  color: var(--color-text-secondary);
+ }
+ 
+ .result-item {
+-  padding: 14px 16px;
+-  margin-bottom: 12px;
+-  background: rgba(255, 255, 255, 0.35);
+-  border-radius: 10px;
++  padding: var(--space-4);
++  margin-bottom: var(--space-3);
++  background: var(--color-bg-glass-strong);
++  border: 1px solid var(--color-border-light);
++  border-radius: var(--radius-md);
+ }
+ 
+ .result-head {
+   display: flex;
+   align-items: center;
+-  gap: 10px;
+-  margin-bottom: 8px;
+-  color: #606266;
+-  font-size: 13px;
++  gap: var(--space-2);
++  margin-bottom: var(--space-2);
++  color: var(--color-text-secondary);
++  font-size: var(--font-size-sm);
+ }
+ 
+ .result-stem {
+-  color: #303133;
+-  margin-bottom: 6px;
++  color: var(--color-text-primary);
++  margin-bottom: var(--space-2);
+   line-height: 1.6;
+ }
+ 
+-.result-answer {
+-  color: #303133;
+-  margin-bottom: 4px;
++.result-answers {
++  display: flex;
++  gap: var(--space-3);
++  flex-wrap: wrap;
++  margin-bottom: var(--space-2);
++}
++
++.answer-cell {
++  display: flex;
++  align-items: center;
++  gap: var(--space-2);
++  padding: var(--space-2) var(--space-3);
++  border-radius: var(--radius-sm);
++  border: 1px solid var(--color-border-light);
++  font-size: var(--font-size-base);
++  color: var(--color-text-primary);
++}
++
++.answer-cell__label {
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
++}
++
++.answer-cell.is-right {
++  border-color: var(--color-success);
++}
++
++.answer-cell.is-wrong {
++  border-color: var(--color-danger);
++}
++
++.answer-cell.is-wrong b {
++  color: var(--color-danger);
++}
++
++.answer-cell.is-correct {
++  border-color: var(--color-success);
++  background: var(--color-bg-elevated);
++}
++
++.answer-cell.is-correct b {
++  color: var(--color-success);
+ }
+ 
+ .result-analysis {
+-  color: #606266;
+-  font-size: 13px;
++  color: var(--color-text-regular);
++  font-size: var(--font-size-sm);
+   line-height: 1.7;
+ }
+ </style>
+diff --git a/frontend/src/views/WrongBookView.vue b/frontend/src/views/WrongBookView.vue
+index 45987af..760d79b 100644
+--- a/frontend/src/views/WrongBookView.vue
++++ b/frontend/src/views/WrongBookView.vue
+@@ -1,61 +1,146 @@
+ <template>
+   <div class="page">
+-    <div class="page-head">
+-      <h2>错题本</h2>
+-      <el-tag v-if="USE_MOCK" type="warning" size="small">
+-        模拟数据（后端接口上线后把 USE_MOCK 改成 false）
+-      </el-tag>
+-    </div>
+-    <p class="hint">
+-      按知识点聚合，错得越多越靠前；重做连对 2 次自动标记「已掌握」。
+-    </p>
+-
+-    <!-- 列表 -->
+-    <el-card v-if="!detail" class="glass-card" shadow="never">
+-      <div v-if="weakPoints.length" class="weak-row">
+-        <span class="weak-label">薄弱知识点：</span>
+-        <el-tag
+-          v-for="w in weakPoints"
+-          :key="w.knowledge_name"
+-          size="small"
+-          :type="w.weakness === '高' ? 'danger' : (w.weakness === '中' ? 'warning' : 'info')"
+-          style="margin-right: 6px;"
+-        >{{ w.knowledge_name }} · {{ w.weakness }}（错 {{ w.wrong_count }} 次）</el-tag>
+-      </div>
+-      <el-table :data="list" v-loading="loading" style="width: 100%;">
+-        <el-table-column prop="knowledge_name" label="知识点" min-width="160" />
+-        <el-table-column prop="wrong_count" label="错题次数" width="100" />
+-        <el-table-column label="连对" width="80">
+-          <template #default="{ row }">{{ row.correct_streak || 0 }}</template>
+-        </el-table-column>
+-        <el-table-column label="状态" width="100">
+-          <template #default="{ row }">
+-            <el-tag :type="row.mastered ? 'success' : 'info'" size="small">
+-              {{ row.mastered ? '已掌握' : '未掌握' }}
+-            </el-tag>
+-          </template>
+-        </el-table-column>
+-        <el-table-column label="操作" width="140" fixed="right">
+-          <template #default="{ row }">
+-            <el-button size="small" @click="openDetail(row)">查看 / 重做</el-button>
+-          </template>
+-        </el-table-column>
+-      </el-table>
+-
+-      <el-empty
+-        v-if="!loading && list.length === 0"
+-        description="还没有错题，先去做一次智能自测吧"
+-      >
+-        <el-button type="primary" @click="router.push('/self-tests')">去自测</el-button>
+-      </el-empty>
+-    </el-card>
++    <PageHeader
++      title="错题本"
++      subtitle="按知识点聚合，错得越多越靠前；重做连对 2 次自动标记「已掌握」，答错后按记忆规律排进今日待复习。"
++    />
++
++    <!-- ================= 列表视图 ================= -->
++    <template v-if="!detail">
++      <!-- 统计区：吴雅晴 StatsCard + WeaknessChart（片段合入，删掉即回滚） -->
++      <el-card class="glass-card" shadow="never">
++        <div class="stats-grid">
++          <StatsCard
++            label="错题总数" :value="stats.total" unit="题" tone="primary"
++            :hint="`覆盖 ${stats.weakCount} 个知识点`" :loading="loading"
++          />
++          <StatsCard
++            label="未掌握" :value="stats.unmastered" unit="题" tone="danger"
++            hint="连对 2 次自动转已掌握" :loading="loading"
++          />
++          <StatsCard
++            label="已掌握" :value="stats.mastered" unit="题" tone="success"
++            :hint="`掌握率 ${stats.rate}%`" :loading="loading"
++          />
++          <StatsCard
++            label="今日到期" :value="dueTotal" unit="题" tone="warning"
++            hint="按 FSRS 到期时间排队" :loading="loadingDue"
++          />
++        </div>
++
++        <WeaknessChart
++          v-if="!loading"
++          :weak-points="weakPoints"
++          :max-rows="6"
++          class="weak-chart"
++        />
++      </el-card>
++
++      <!-- 今日待复习队列（K4） -->
++      <el-card class="glass-card" shadow="never">
++        <div class="queue-head">
++          <span class="queue-title">今日待复习</span>
++          <el-tag v-if="dueTotal > 0" type="warning" size="small">{{ dueTotal }} 题到期</el-tag>
++          <el-button
++            v-if="dueTotal > dueItems.length"
++            text
++            type="primary"
++            @click="router.push({ path: '/wrong-book' })"
++          >共 {{ dueTotal }} 题</el-button>
++        </div>
++
++        <div v-if="loadingDue" class="queue-tip">正在读取到期队列…</div>
++        <div v-else-if="dueItems.length === 0" class="queue-tip">
++          今天没有到期错题；答错新题后会按记忆规律自动排进来。
++        </div>
++        <div v-else class="queue-list">
++          <button
++            v-for="row in dueItems"
++            :key="row.wrong_id"
++            type="button"
++            class="queue-item"
++            @click="openDetail(row)"
++          >
++            <span class="queue-item__name">{{ row.knowledge_name }}</span>
++            <span class="queue-item__meta">
++              {{ row.state || 'new' }} · 已复习 {{ row.review_count || 0 }} 次
++              · {{ dueLabel(row) }}
++            </span>
++          </button>
++        </div>
++      </el-card>
++
++      <!-- 筛选器 + 列表 -->
++      <el-card class="glass-card" shadow="never">
++        <div class="filters">
++          <el-select
++            v-model="filterKnowledge"
++            placeholder="全部知识点"
++            clearable
++            style="width: 200px;"
++            @change="load"
++          >
++            <el-option
++              v-for="w in weakPoints"
++              :key="w.knowledge_name"
++              :label="`${w.knowledge_name}（错 ${w.wrong_count} 次）`"
++              :value="w.knowledge_name"
++            />
++          </el-select>
++
++          <el-select
++            v-model="filterMastered"
++            placeholder="全部状态"
++            style="width: 140px;"
++            @change="load"
++          >
++            <el-option label="全部状态" value="" />
++            <el-option label="未掌握" :value="0" />
++            <el-option label="已掌握" :value="1" />
++          </el-select>
++
++          <el-button :loading="loading" @click="reloadAll">刷新</el-button>
++          <span class="filters__tip">筛选条件走后端（knowledge_name / mastered），分页由后端 limit/offset 控制</span>
++        </div>
+ 
+-    <!-- 详情 + 重做 -->
++        <el-table :data="list" v-loading="loading" style="width: 100%;">
++          <el-table-column prop="knowledge_name" label="知识点" min-width="160" />
++          <el-table-column prop="wrong_count" label="错题次数" width="100" />
++          <el-table-column label="连对" width="80">
++            <template #default="{ row }">{{ row.correct_streak || 0 }}</template>
++          </el-table-column>
++          <el-table-column label="状态" width="100">
++            <template #default="{ row }">
++              <el-tag :type="row.mastered ? 'success' : 'info'" size="small">
++                {{ row.mastered ? '已掌握' : '未掌握' }}
++              </el-tag>
++            </template>
++          </el-table-column>
++          <el-table-column label="操作" width="140" fixed="right">
++            <template #default="{ row }">
++              <el-button size="small" @click="openDetail(row)">查看 / 重做</el-button>
++            </template>
++          </el-table-column>
++        </el-table>
++
++        <EmptyState
++          v-if="!loading && list.length === 0"
++          state="empty"
++          :text="hasFilter ? '当前筛选条件下没有错题，换个条件试试' : '还没有错题，先去做一次智能自测吧'"
++        >
++          <el-button v-if="hasFilter" @click="clearFilters">清空筛选</el-button>
++          <el-button v-else type="primary" @click="router.push('/self-tests')">去自测</el-button>
++        </EmptyState>
++      </el-card>
++    </template>
++
++    <!-- ================= 详情 + 重做 ================= -->
+     <el-card v-else class="glass-card" shadow="never">
+       <div class="detail-head">
+-        <el-button size="small" @click="detail = null">← 返回列表</el-button>
++        <el-button size="small" @click="backToList">← 返回列表</el-button>
+         <el-tag type="info" size="small">{{ detail.knowledge_name }}</el-tag>
+         <el-tag v-if="detail.mastered" type="success" size="small">已掌握</el-tag>
++        <el-tag v-if="detail.state" size="small">{{ detail.state }}</el-tag>
+       </div>
+ 
+       <div class="stem">{{ detail.question_stem }}</div>
+@@ -97,16 +182,16 @@
+         :type="retryResult.is_correct ? 'success' : 'error'"
+         :closable="false"
+         show-icon
+-        style="margin-top: 16px;"
++        style="margin-top: var(--space-4);"
+         :title="retryResult.is_correct
+           ? `答对了，当前连对 ${retryResult.correct_streak} 次`
+           : '答错了，连对次数已清零'"
+       >
+-        <div style="margin-bottom: 4px;">正确答案：<b>{{ detail.correct_answer }}</b></div>
+-        <div style="margin-bottom: 4px;">{{ detail.analysis || '（后端未返回解析）' }}</div>
++        <div style="margin-bottom: var(--space-1);">正确答案：<b>{{ detail.correct_answer }}</b></div>
++        <div style="margin-bottom: var(--space-1);">{{ detail.analysis || '（后端未返回解析）' }}</div>
+         <div v-if="detail.evidence_page">出处：第 {{ detail.evidence_page }} 页</div>
+-        <div v-if="retryResult.mastered" style="margin-top: 6px; font-weight: 600;">
+-          🎉 连对 2 次，已标记为「已掌握」
++        <div v-if="retryResult.mastered" style="margin-top: var(--space-2); font-weight: 600;">
++          连对 2 次，已标记为「已掌握」
+         </div>
+       </el-alert>
+     </el-card>
+@@ -118,9 +203,11 @@ import { computed, onMounted, ref } from 'vue'
+ import { useRouter } from 'vue-router'
+ import { ElMessage } from 'element-plus'
+ import http from '@/utils/http'
+-
+-// ⚠️ 后端接口上线后，把这里改成 false 即可切到真实接口
+-const USE_MOCK = false
++import PageHeader from '@/components/PageHeader.vue'
++import EmptyState from '@/components/EmptyState.vue'
++import StatsCard from '@/components/StatsCard.vue'
++import WeaknessChart from '@/components/WeaknessChart.vue'
++import { summarizeWrongBook } from '@/utils/wrongStats'
+ 
+ const router = useRouter()
+ 
+@@ -132,21 +219,42 @@ const retryAnswer = ref('')
+ const retrying = ref(false)
+ const retryResult = ref(null)
+ 
++// —— 筛选（后端支持的参数：knowledge_name / mastered） ——
++const filterKnowledge = ref('')
++const filterMastered = ref('')
++
++// —— 今日待复习队列（K4） ——
++const dueItems = ref([])
++const dueTotal = ref(0)
++const loadingDue = ref(false)
++
+ const hasOptions = computed(() =>
+   Array.isArray(detail.value?.options) && detail.value.options.length > 0
+ )
+ 
+-onMounted(load)
++const hasFilter = computed(() => !!filterKnowledge.value || filterMastered.value !== '')
++
++// 统计卡口径：整个错题本（与下方列表同源，筛选时随列表变化）
++const stats = computed(() =>
++  summarizeWrongBook({ items: list.value, weak_points: weakPoints.value })
++)
++
++onMounted(reloadAll)
++
++async function reloadAll() {
++  await Promise.all([load(), loadDue()])
++}
+ 
+ async function load() {
+   loading.value = true
+   try {
+-    if (USE_MOCK) {
+-      list.value = MOCK_LIST.map(x => ({ ...x }))
+-      return
+-    }
+     // 后端返回 { items, weak_points, total }，不是数组
+-    const data = await http.get('/wrong-questions')
++    const params = {}
++    if (filterKnowledge.value) params.knowledge_name = filterKnowledge.value
++    if (filterMastered.value !== '' && filterMastered.value !== null) {
++      params.mastered = filterMastered.value
++    }
++    const data = await http.get('/wrong-questions', { params })
+     list.value = data?.items || []
+     weakPoints.value = data?.weak_points || []
+   } catch (e) {
+@@ -156,14 +264,37 @@ async function load() {
+   }
+ }
+ 
++async function loadDue() {
++  loadingDue.value = true
++  try {
++    // GET /api/wrong-questions/due：只返回已到期项，due_at 升序，空值优先
++    const data = await http.get('/wrong-questions/due', { params: { limit: 20 } })
++    dueItems.value = (data?.items || []).slice(0, 6)
++    dueTotal.value = Number(data?.total || 0)
++  } catch (e) {
++    // 排期开关关闭（404）时不影响错题本主流程
++    dueItems.value = []
++    dueTotal.value = 0
++  } finally {
++    loadingDue.value = false
++  }
++}
++
++function dueLabel(row) {
++  if (!row?.due_at) return '未排期'
++  return `到期 ${String(row.due_at).replace('T', ' ').slice(0, 16)}`
++}
++
++function clearFilters() {
++  filterKnowledge.value = ''
++  filterMastered.value = ''
++  load()
++}
++
+ async function openDetail(row) {
+   try {
+-    if (USE_MOCK) {
+-      detail.value = { ...MOCK_DETAIL[row.wrong_id] }
+-    } else {
+-      // 错题详情（含解析与出处）
+-      detail.value = await http.get(`/wrong-questions/${row.wrong_id}`)
+-    }
++    // 错题详情（含解析与出处）
++    detail.value = await http.get(`/wrong-questions/${row.wrong_id}`)
+     retryAnswer.value = ''
+     retryResult.value = null
+   } catch (e) {
+@@ -171,6 +302,12 @@ async function openDetail(row) {
+   }
+ }
+ 
++function backToList() {
++  detail.value = null
++  retryAnswer.value = ''
++  retryResult.value = null
++}
++
+ function optionsOf(item) {
+   const opts = item.options || []
+   return opts.map((text, i) => {
+@@ -184,135 +321,125 @@ function optionsOf(item) {
+ async function retry() {
+   retrying.value = true
+   try {
+-    if (USE_MOCK) {
+-      const ok = String(retryAnswer.value).trim().toUpperCase()
+-        === String(detail.value.correct_answer).trim().toUpperCase()
+-      const streak = ok ? (detail.value.correct_streak || 0) + 1 : 0
+-      const mastered = streak >= 2
+-
+-      retryResult.value = { is_correct: ok, correct_streak: streak, mastered }
+-      detail.value.correct_streak = streak
+-      detail.value.mastered = mastered
+-
+-      const row = list.value.find(x => x.wrong_id === detail.value.wrong_id)
+-      if (row) {
+-        row.correct_streak = streak
+-        row.mastered = mastered
+-      }
+-    } else {
+-      // 重做一题：判定对错、更新连对次数与掌握状态
+-      retryResult.value = await http.post(`/wrong-questions/${detail.value.wrong_id}/retry`, {
+-        answer: retryAnswer.value
+-      })
+-      detail.value.correct_streak = retryResult.value.correct_streak
+-      detail.value.mastered = retryResult.value.mastered
+-      await load() // 刷新列表里的连对 / 掌握状态
+-    }
++    // 重做一题：判定对错、更新连对次数、掌握状态与下次到期
++    retryResult.value = await http.post(`/wrong-questions/${detail.value.wrong_id}/retry`, {
++      answer: retryAnswer.value
++    })
++    detail.value.correct_streak = retryResult.value.correct_streak
++    detail.value.mastered = retryResult.value.mastered
++    await reloadAll() // 刷新列表、统计卡与到期队列
+   } catch (e) {
+     ElMessage.error('重做失败：' + (e?.message || '网络错误'))
+   } finally {
+     retrying.value = false
+   }
+ }
+-
+-// ---------- 以下为模拟数据，后端接口上线后可删掉 ----------
+-const MOCK_LIST = [
+-  { wrong_id: 1, knowledge_name: '构件与对象的区别', wrong_count: 2, correct_streak: 0, mastered: false },
+-  { wrong_id: 2, knowledge_name: '开闭原则', wrong_count: 1, correct_streak: 1, mastered: false }
+-]
+-
+-const MOCK_DETAIL = {
+-  1: {
+-    wrong_id: 1,
+-    knowledge_name: '构件与对象的区别',
+-    question_stem: '关于「构件」与「对象」的区别，下列说法正确的是？',
+-    options: [
+-      'A 构件是运行时实例，对象是可部署单元',
+-      'B 构件是可部署单元，对象是运行时实例',
+-      'C 两者没有区别，只是叫法不同',
+-      'D 构件只能包含一个对象'
+-    ],
+-    correct_answer: 'B',
+-    analysis: '构件是可独立部署的单元；对象是运行时创建的实例，构件通过接口对外提供服务。',
+-    evidence_page: 5,
+-    correct_streak: 0,
+-    mastered: false
+-  },
+-  2: {
+-    wrong_id: 2,
+-    knowledge_name: '开闭原则',
+-    question_stem: '下列哪一项最符合「开闭原则」的含义？',
+-    options: [
+-      'A 对扩展开放，对修改关闭',
+-      'B 对修改开放，对扩展关闭',
+-      'C 所有代码都必须公开',
+-      'D 模块之间不允许依赖'
+-    ],
+-    correct_answer: 'A',
+-    analysis: '开闭原则要求软件实体对扩展开放、对修改关闭，通过抽象与多态实现。',
+-    evidence_page: 12,
+-    correct_streak: 1,
+-    mastered: false
+-  }
+-}
+ </script>
+ 
+ <style scoped>
+ .page {
+-  max-width: 860px;
++  max-width: 980px;
+   margin: 0 auto;
+-  padding: 24px 20px 40px;
++  padding: var(--space-6) var(--space-5) var(--space-10);
++}
++
++/* —— 统计区 —— */
++.stats-grid {
++  display: grid;
++  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
++  gap: var(--space-3);
+ }
+ 
+-.page-head {
++.weak-chart {
++  margin-top: var(--space-4);
++}
++
++/* —— 今日待复习队列 —— */
++.queue-head {
+   display: flex;
+   align-items: center;
+-  gap: 12px;
+-  flex-wrap: wrap;
++  gap: var(--space-3);
++  margin-bottom: var(--space-3);
++}
++
++.queue-title {
++  font-weight: 600;
++  color: var(--color-text-primary);
++}
++
++.queue-tip {
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
++}
++
++.queue-list {
++  display: grid;
++  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
++  gap: var(--space-2);
++}
++
++.queue-item {
++  display: flex;
++  flex-direction: column;
++  align-items: flex-start;
++  gap: var(--space-1);
++  padding: var(--space-3);
++  text-align: left;
++  border: 1px solid var(--color-border-light);
++  border-radius: var(--radius-md);
++  background: var(--color-bg-elevated);
++  cursor: pointer;
++  transition: border-color var(--transition-fast);
++}
++
++.queue-item:hover {
++  border-color: var(--color-primary-light);
+ }
+ 
+-.page-head h2 {
+-  margin: 0;
++.queue-item__name {
++  font-size: var(--font-size-base);
++  color: var(--color-text-primary);
+ }
+ 
+-.hint {
+-  color: #606266;
+-  font-size: 13px;
+-  margin: 6px 0 18px;
++.queue-item__meta {
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
+ }
+ 
+-.weak-row {
++/* —— 筛选器 —— */
++.filters {
+   display: flex;
+   align-items: center;
++  gap: var(--space-3);
+   flex-wrap: wrap;
+-  gap: 6px;
+-  margin-bottom: 14px;
++  margin-bottom: var(--space-4);
+ }
+ 
+-.weak-label {
+-  color: #606266;
+-  font-size: 13px;
++.filters__tip {
++  font-size: var(--font-size-sm);
++  color: var(--color-text-secondary);
+ }
+ 
++/* —— 详情 —— */
+ .detail-head {
+   display: flex;
+   align-items: center;
+-  gap: 10px;
+-  margin-bottom: 18px;
++  gap: var(--space-2);
++  margin-bottom: var(--space-5);
+ }
+ 
+ .stem {
+-  font-size: 16px;
++  font-size: var(--font-size-md);
+   line-height: 1.7;
+-  margin-bottom: 18px;
+-  color: #303133;
++  margin-bottom: var(--space-5);
++  color: var(--color-text-primary);
+ }
+ 
+ .options {
+   display: flex;
+   flex-direction: column;
+   align-items: flex-start;
+-  gap: 10px;
++  gap: var(--space-2);
+ }
+ 
+ .options :deep(.el-radio) {
+@@ -320,9 +447,9 @@ const MOCK_DETAIL = {
+ }
+ 
+ .actions {
+-  margin-top: 20px;
++  margin-top: var(--space-5);
+   display: flex;
+-  gap: 12px;
++  gap: var(--space-3);
+   flex-wrap: wrap;
+ }
+ </style>
