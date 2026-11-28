@@ -23,6 +23,8 @@ import logging
 import os
 import re
 import sqlite3
+import time
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -62,11 +64,46 @@ class ProgressReporter:
     on_update: Callable[[int, str], None] | None = None
     _last: int = field(default=0, init=False)
 
-    def report(self, progress: int, message: str) -> None:
+    _tick: float = field(default_factory=time.monotonic, init=False)
+
+    def report(self, progress: int, message: str, *, stage: str | None = None,
+               status: str = "running", detail: dict | None = None) -> None:
+        """保持旧的两个位置参数。trace 是旁路，不影响进度与任务状态。"""
         progress = max(0, min(100, int(progress)))
         self._last = progress
-        repo.update_session(self.conn, self.session_id, status="running",
-                            progress=progress, stage_message=message)
+        if status not in {"running", "ok", "failed"}:
+            raise ValueError("不支持的轨迹状态")
+        if status == "running":
+            repo.update_session(self.conn, self.session_id, status="running",
+                                progress=progress, stage_message=message)
+        now = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+        safe = {k: v for k, v in (detail or {}).items()
+                if (k == "tool" and isinstance(v, str) and len(v) <= 80)
+                or (k in {"elapsed_ms", "verified_count", "dropped_count"}
+                    and isinstance(v, (int, float)) and not isinstance(v, bool))}
+        safe.setdefault("elapsed_ms", round((time.monotonic() - self._tick) * 1000, 2))
+        try:
+            # 同一连接避免主流程持锁时另开连接自锁；SAVEPOINT不提交调用方事务。
+            self.conn.execute("SAVEPOINT cyh_trace")
+            self.conn.execute("""UPDATE session_traces SET status=?, ended_at=?
+                WHERE session_id=? AND status='running' AND ended_at IS NULL""",
+                ("failed" if status == "failed" else "ok", now, self.session_id))
+            self.conn.execute("""INSERT INTO session_traces
+                (session_id,seq,stage,status,message,detail_json,started_at,ended_at)
+                SELECT ?,COALESCE(MAX(seq),-1)+1,?,?,?,?,?,?
+                FROM session_traces WHERE session_id=?""",
+                (self.session_id, stage or message, status, message,
+                 json.dumps(safe, ensure_ascii=False), now,
+                 None if status == "running" else now, self.session_id))
+            self.conn.execute("RELEASE cyh_trace")
+        except Exception:
+            try:
+                self.conn.execute("ROLLBACK TO cyh_trace")
+                self.conn.execute("RELEASE cyh_trace")
+            except sqlite3.Error:
+                pass
+            logger.warning("轨迹写入失败 session_id=%s", self.session_id)
+        self._tick = time.monotonic()
         if self.on_update:
             self.on_update(progress, message)
 
@@ -111,6 +148,10 @@ def build_note(conn: sqlite3.Connection, session_id: int) -> NoteResult:
     final_status = "partial" if result.warnings else "success"
     repo.update_session(conn, session_id, status=final_status, progress=100,
                         stage_message="整理完成" if final_status == "success" else "整理完成（有告警）")
+    progress.report(100, "整理完成", status="ok", detail={
+        "dropped_count": result.dropped_items,
+        "verified_count": sum(1 for node in result.outline for item in node.items if item.verified),
+    })
     return result
 
 
@@ -457,12 +498,15 @@ def stub_note(chunks: list[dict], *, course_name: str, progress: ProgressReporte
 # 问答
 # --------------------------------------------------------------------------
 def answer_question(conn: sqlite3.Connection, *, question: str, doc_ids: list[int],
-                    course_name: str = "") -> AnswerResult:
+                    course_name: str = "", retrieval_observer: Callable | None = None) -> AnswerResult:
     """FR-05：只用检索到的证据回答，证据不足时明确说明。
 
     检索为空或全部 low_confidence 时直接返回 insufficient=True，不交给模型自由发挥。
     """
     found = search_chunks(conn, question, doc_ids=doc_ids or None, top_k=6)
+
+    if retrieval_observer is not None:
+        retrieval_observer(found)
 
     # 三态判定，顺序不能换：
     #   1) 一条都没召回        → 明确「未涉及」
