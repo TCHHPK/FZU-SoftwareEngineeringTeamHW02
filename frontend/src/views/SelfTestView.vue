@@ -57,6 +57,36 @@
       >
         <el-button type="primary" @click="router.push('/upload')">去上传课件</el-button>
       </EmptyState>
+
+      <!-- 历史自测：刷新页面后也能找回做过的卷子，点「查看」直接回到逐题对照 -->
+      <div v-if="history.length" style="margin-top: 24px;">
+        <el-divider content-position="left">历史自测</el-divider>
+        <el-table :data="history" size="small" style="width: 100%;">
+          <el-table-column label="#" width="70">
+            <template #default="{ row }">#{{ row.test_id }}</template>
+          </el-table-column>
+          <el-table-column prop="course_name" label="课程" min-width="140" />
+          <el-table-column label="题量" width="80">
+            <template #default="{ row }">{{ row.question_count }} 题</template>
+          </el-table-column>
+          <el-table-column label="状态" width="100">
+            <template #default="{ row }">
+              <el-tag size="small" :type="row.status === 'graded' ? 'success' : 'info'">
+                {{ row.status === 'graded' ? '已判分' : (row.status === 'ready' ? '待作答' : row.status) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="得分" width="80">
+            <template #default="{ row }">{{ row.status === 'graded' ? row.score : '—' }}</template>
+          </el-table-column>
+          <el-table-column label="操作" width="120">
+            <template #default="{ row }">
+              <el-button size="small" :disabled="row.status !== 'graded'"
+                         @click="openHistory(row)">查看</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
     </el-card>
 
     <!-- 第二步：答题（左侧答题卡 + 右侧题目） -->
@@ -247,6 +277,7 @@ function openItemEvidence(item) {
 const router = useRouter()
 
 const sessions = ref([])
+const history = ref([])          // 历史自测列表（GET /api/self-tests）
 const loadingSessions = ref(false)
 const sessionId = ref(null)
 const questionCount = ref(5)
@@ -274,7 +305,10 @@ const shortfallText = computed(() => {
   return `你要 ${p.target_count || p.question_count} 题，实际出了 ${p.actual_count || p.items?.length || 0} 题（知识点不足）`
 })
 
-onMounted(loadSessions)
+onMounted(() => {
+  loadSessions()
+  loadHistory()
+})
 
 async function loadSessions() {
   loadingSessions.value = true
@@ -369,6 +403,7 @@ async function submit() {
       }))
     })
     ElMessage.success('交卷成功')
+      loadHistory()
   } catch (e) {
     const msg = String(e?.message || '')
     if (e?.response?.status === 409 || msg.includes('冲突') || msg.includes('状态')) {
@@ -389,6 +424,26 @@ function myAnswerOf(itemId) {
 function stemOf(itemId) {
   const q = paper.value?.items.find(x => x.item_id === itemId)
   return q?.stem || ''
+}
+
+// 打开一份历史卷：get_test 在 graded 状态下会带 user_answer / correct_answer，
+// 直接塞进 paper 与 result 就能复用现有的「逐题对照」渲染。
+async function openHistory(row) {
+  try {
+    const data = await http.get(`/self-tests/${row.test_id}`)
+    paper.value = data
+    result.value = data
+  } catch (e) {
+    ElMessage.error('打开历史自测失败：' + (e?.response?.data?.message || e?.message || '网络错误'))
+  }
+}
+
+async function loadHistory() {
+  try {
+    history.value = (await http.get('/self-tests')) || []
+  } catch {
+    history.value = []
+  }
 }
 
 function reset() {
