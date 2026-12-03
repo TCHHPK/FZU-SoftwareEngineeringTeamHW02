@@ -158,7 +158,7 @@
                 @click="openItemEvidence(currentItem)"
                 @keydown.enter.prevent="openItemEvidence(currentItem)"
               >
-                出处：第 {{ currentItem.evidence_page }} 页
+                出处：{{ locText(currentItem) }}
               </el-tag>
             </div>
           </div>
@@ -275,6 +275,18 @@
 </template>
 
 <script setup>
+// B04：PPTX 的出处是幻灯片序号，统一显示「第 N 页」会被当成 PDF 页码，学生找不到位置
+function locText(item) {
+  if (!item) return '出处见原文'
+  if (item.evidence_slide || item.slide_index) {
+    return `第 ${item.evidence_slide || item.slide_index} 张幻灯片`
+  }
+  if (item.evidence_page || item.page_num) {
+    return `第 ${item.evidence_page || item.page_num} 页`
+  }
+  return '出处见原文'
+}
+
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'

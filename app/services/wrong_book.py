@@ -309,6 +309,28 @@ def get_wrong_question(conn: sqlite3.Connection, user_id: int, wrong_id: int) ->
 
     data = _row_to_out(dict(row))
     data["options"] = []
+    # B04：错题也要能显示「第 N 张幻灯片」——按 source_id → self_test_items → test → session
+    # 回查 note_items.evidence_json；查不到就留空，前端回落成「第 N 页」
+    data["evidence_slide"] = None
+    try:
+        row2 = conn.execute(
+            """SELECT t.session_id FROM self_test_items i
+                 JOIN self_tests t ON t.test_id = i.test_id WHERE i.item_id = ?""",
+            (int(data["source_id"]),)).fetchone()
+        if row2 is not None:
+            ev = conn.execute(
+                """SELECT ni.evidence_json FROM note_items ni
+                     JOIN notes n ON n.note_id = ni.note_id
+                    WHERE n.session_id = ? AND ni.name = ? LIMIT 1""",
+                (int(row2["session_id"]), data["knowledge_name"])).fetchone()
+            if ev is not None:
+                import json as _json
+                for one in _json.loads(ev["evidence_json"] or "[]") or []:
+                    if isinstance(one, dict) and one.get("slide_index") is not None:
+                        data["evidence_slide"] = int(one["slide_index"])
+                        break
+    except Exception:
+        data["evidence_slide"] = None
     data["question_type"] = "single"
     if (data["source_type"] or "") == "self_test":
         item = conn.execute(
