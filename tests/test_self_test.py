@@ -329,6 +329,27 @@ def test_concurrent_submit_does_not_double_count(tmp_path) -> None:
     assert len({r["score"] for r in results}) == 1
 
 
+def test_ready_paper_exposes_evidence(tmp_path) -> None:
+    """B03：未判分的卷子也要带出处，否则答题时抽屉打不开。"""
+    pdf = _make_pdf(tmp_path / "quiz_evidence.pdf")
+    with TestClient(app) as client:
+        _register(client, "quiz_evidence")
+        session_id = _prepare_session(client, pdf)
+        test_id = client.post("/api/self-tests",
+                              json={"session_id": session_id, "question_count": 2}
+                              ).json()["data"]["test_id"]
+        paper = client.get(f"/api/self-tests/{test_id}").json()["data"]
+        assert paper["status"] == "ready"
+        items = paper["items"]
+        assert items, "应至少出一道题"
+        for item in items:
+            assert "evidence_chunk_key" in item, "取卷必须带出处编号"
+            assert "evidence_page" in item, "取卷必须带出处页码"
+        assert any(i["evidence_chunk_key"] for i in items), "至少一题应有真实出处编号"
+        # 仍然不下发答案
+        assert all("answer" not in i and "correct_answer" not in i for i in items)
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(globals().items()):
