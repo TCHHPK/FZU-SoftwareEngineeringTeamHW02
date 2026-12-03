@@ -191,7 +191,8 @@ def run_note_pipeline(conn: sqlite3.Connection, session: dict, chunks: list[dict
             "page_num": chunk.get("page_num"),
             "slide_index": chunk.get("slide_index"),
             "chunk_key": chunk.get("chunk_key"),
-            "text": text,
+            # 单块原文截断：PPT 一页上万字符的情况很常见，整段送会直接翻倍成本
+            "text": _clip(text, _CHUNK_CHARS),
         }
         try:
             raw = llm.json_call(extract_system, json.dumps(payload, ensure_ascii=False),
@@ -250,6 +251,34 @@ def run_note_pipeline(conn: sqlite3.Connection, session: dict, chunks: list[dict
         dropped_items=dropped,
         warnings=warnings,
     )
+
+
+# ---------------------------------------------------------------------------
+# 模型输入预算（v1.3.1）
+#   3 份 PPT 课件整理了 1 小时、花掉约 10 元还没成功，主要原因是：
+#     · 抽取阶段把每块原文整段塞进请求；
+#     · 渲染与自评阶段把「整篇笔记」再喂一遍模型，笔记越长越贵，且重复计费。
+#   这里给三个闸门，默认值保守但够用，可用环境变量按需放大。
+# ---------------------------------------------------------------------------
+_CHUNK_CHARS = int(os.getenv("LLM_CHUNK_CHARS", "1500"))      # 单块原文上限
+_PROMPT_CHARS = int(os.getenv("LLM_PROMPT_CHARS", "12000"))    # 渲染/自评整篇上限
+
+
+def _clip(text: object, limit: int) -> str:
+    """按字符上限截断，并在末尾留标记，便于事后核对是否被裁过。"""
+    s = str(text or "")
+    if len(s) <= limit:
+        return s
+    return s[:limit] + "…（超长已截断）"
+
+
+def _clip_json(payload: object, limit: int) -> str:
+    """序列化后仍在预算内就直接用；超了就按 JSON 文本截断。"""
+    text = json.dumps(payload, ensure_ascii=False)
+    if len(text) <= limit:
+        return text
+    logger.warning("模型输入超过预算 %d 字符（实际 %d），已截断", limit, len(text))
+    return text[:limit]
 
 
 def _load_prompt(name: str) -> str:
@@ -364,7 +393,7 @@ def _render_outputs(llm, course_name: str, outline: list[OutlineNode]) -> dict:
         } for node in outline],
     }
     raw = llm.json_call(_load_prompt("render_note.txt"),
-                        json.dumps(compact, ensure_ascii=False), default={})
+                        _clip_json(compact, _PROMPT_CHARS), default={})
     return raw if isinstance(raw, dict) else {}
 
 
@@ -406,7 +435,7 @@ def _evaluate_quality(llm, outline: list[OutlineNode], key_points: list[str],
     }
     try:
         raw = llm.json_call(_load_prompt("self_eval.txt"),
-                            json.dumps(payload, ensure_ascii=False), default={})
+                            _clip_json(payload, _PROMPT_CHARS), default={})
     except LLMError as exc:
         logger.warning("质量自评模型调用失败，使用程序指标：%s", exc)
         raw = {}
