@@ -165,7 +165,14 @@
                   :image-size="60"
                 />
                 <ul v-else class="plan-items">
-                  <li v-for="(it, i) in day.items" :key="i" class="plan-item">
+                  <li v-for="(it, i) in day.items" :key="i" class="plan-item"
+                      :class="{ 'plan-item--done': isDone(day.date, it.knowledge_name) }">
+                    <!-- B02：任务可勾选完成。只存本地（localStorage），不引入新的后端接口与表 -->
+                    <el-checkbox
+                      :model-value="isDone(day.date, it.knowledge_name)"
+                      @change="toggleDone(day.date, it.knowledge_name)"
+                      style="margin-right: 8px;"
+                    />
                     <span class="plan-item__name">{{ it.knowledge_name }}</span>
                     <span class="plan-item__minutes">{{ it.minutes }} 分钟</span>
                     <span class="plan-item__reason">{{ it.reason }}</span>
@@ -211,6 +218,31 @@ const examDate = ref('')
 const dailyMinutes = ref(60)
 const creatingPlan = ref(false)
 const plan = ref(null)
+
+// B02：完成状态存 localStorage，键里带 session 与日期，避免不同任务互相污染
+const doneMap = ref({})
+
+function doneKey(day, name) {
+  return `${sessionId.value}|${day}|${name}`
+}
+function loadDone() {
+  try {
+    doneMap.value = JSON.parse(localStorage.getItem('reviewPlanDone') || '{}')
+  } catch {
+    doneMap.value = {}
+  }
+}
+function isDone(day, name) {
+  return Boolean(doneMap.value[doneKey(day, name)])
+}
+function toggleDone(day, name) {
+  const key = doneKey(day, name)
+  const next = { ...doneMap.value }
+  if (next[key]) delete next[key]
+  else next[key] = true
+  doneMap.value = next
+  localStorage.setItem('reviewPlanDone', JSON.stringify(next))
+}
 const planState = ref('idle')
 const planError = ref('')
 
@@ -242,6 +274,7 @@ function disablePast(date) {
 }
 
 onMounted(async () => {
+  loadDone()
   await loadSessions()
   // 从结果页 / 自测页带 ?session= 进来时预选任务
   const fromQuery = Number(route.query.session)
