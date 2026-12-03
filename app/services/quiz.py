@@ -318,6 +318,32 @@ def _shorten(text: str, limit: int) -> str:
 # --------------------------------------------------------------------------
 # 取卷
 # --------------------------------------------------------------------------
+def _slide_by_knowledge(conn: sqlite3.Connection, session_id: int) -> dict[str, int]:
+    """知识点名 -> 幻灯片序号；仅 PPTX 材料有值，PDF 返回空表。"""
+    out: dict[str, int] = {}
+    try:
+        rows = conn.execute(
+            """SELECT ni.name, ni.evidence_json FROM note_items ni
+                 JOIN notes n ON n.note_id = ni.note_id
+                WHERE n.session_id = ?""", (int(session_id),)).fetchall()
+    except sqlite3.Error:
+        return out
+    for row in rows:
+        try:
+            evidence = json.loads(row["evidence_json"] or "[]")
+        except (json.JSONDecodeError, TypeError):
+            continue
+        for one in evidence if isinstance(evidence, list) else []:
+            if not isinstance(one, dict) or one.get("slide_index") is None:
+                continue
+            try:
+                out[str(row["name"] or "")] = int(one["slide_index"])
+            except (TypeError, ValueError):
+                break
+            break
+    return out
+
+
 def _own_test(conn: sqlite3.Connection, test_id: int, user_id: int) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM self_tests WHERE test_id = ?", (test_id,)).fetchone()
     if row is None or int(row["user_id"]) != int(user_id):
@@ -333,6 +359,10 @@ def get_test(conn: sqlite3.Connection, *, test_id: int, user_id: int) -> dict:
         "SELECT * FROM self_test_items WHERE test_id = ? ORDER BY seq", (test_id,)
     ).fetchall()
 
+    # B04：幻灯片序号按知识点名回查 note_items.evidence_json。
+    # PPTX 的出处是 slide_index，一律显示「第 N 页」会被当成 PDF 页码，学生找不到位置。
+    slide_map = _slide_by_knowledge(conn, int(test["session_id"]))
+
     items: list[dict] = []
     for row in rows:
         item = {
@@ -347,6 +377,7 @@ def get_test(conn: sqlite3.Connection, *, test_id: int, user_id: int) -> dict:
             # 出处不是答案，提前给不会泄题。
             "evidence_chunk_key": row["evidence_chunk_key"] or "",
             "evidence_page": row["evidence_page"],
+            "evidence_slide": slide_map.get(row["knowledge_name"] or ""),
         }
         if graded:
             item.update({
