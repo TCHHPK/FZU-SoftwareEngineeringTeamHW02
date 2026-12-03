@@ -342,6 +342,11 @@ def get_test(conn: sqlite3.Connection, *, test_id: int, user_id: int) -> dict:
             "stem": row["stem"],
             "options": json.loads(row["options_json"] or "[]"),
             "knowledge_name": row["knowledge_name"],
+            # B03：出处要随题一起下发——答题时学生点页码就想看原文，
+            # 过去只在 graded 分支里给，导致抽屉提示「缺少证据编号」。
+            # 出处不是答案，提前给不会泄题。
+            "evidence_chunk_key": row["evidence_chunk_key"] or "",
+            "evidence_page": row["evidence_page"],
         }
         if graded:
             item.update({
@@ -351,7 +356,6 @@ def get_test(conn: sqlite3.Connection, *, test_id: int, user_id: int) -> dict:
                 "analysis": row["analysis"],
                 "user_answer": row["user_answer"] or "",
                 "is_correct": bool(row["is_correct"]),
-                "evidence_page": row["evidence_page"],
             })
         items.append(item)
 
