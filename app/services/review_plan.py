@@ -165,6 +165,7 @@ def build_plan(conn: sqlite3.Connection, *, user_id: int, session_id: int,
         plan_dates = [today]
 
     per_item = max(1, int(daily_minutes) // MAX_ITEMS_PER_DAY)
+    degraded_days = 0
     last_used: dict[str, int] = {}
     days: list[dict] = []
 
@@ -192,17 +193,66 @@ def build_plan(conn: sqlite3.Connection, *, user_id: int, session_id: int,
             })
             used_minutes += per_item
 
+        degraded = ""
+        if not picked:
+            # 第二轮：放宽 48 小时间隔（材料知识点少时，间隔规则会把天排空）
+            for candidate in candidates:
+                if len(picked) >= MAX_ITEMS_PER_DAY:
+                    break
+                if used_minutes + per_item > int(daily_minutes):
+                    break
+                name = candidate["knowledge_name"]
+                if any(x["knowledge_name"] == name for x in picked):
+                    continue
+                picked.append({
+                    "knowledge_name": name,
+                    "minutes": per_item,
+                    "reason": _reason(candidate, last_two=last_two)
+                              + "（材料知识点不足，已放宽 48 小时间隔）",
+                })
+                used_minutes += per_item
+            degraded = "放宽间隔"
+
+        if not picked and last_two:
+            # 第三轮：最后两天再放宽「只排高频/高重要度」，否则末期常常整天空白
+            for candidate in candidates:
+                if len(picked) >= MAX_ITEMS_PER_DAY:
+                    break
+                if used_minutes + per_item > int(daily_minutes):
+                    break
+                name = candidate["knowledge_name"]
+                if day_index - last_used.get(name, -10 ** 6) < GAP_DAYS:
+                    continue
+                picked.append({
+                    "knowledge_name": name,
+                    "minutes": per_item,
+                    "reason": _reason(candidate, last_two=False)
+                              + "（冲刺末期放宽高频/重要度限制）",
+                })
+                used_minutes += per_item
+            degraded = "放宽末期约束"
+
         for item in picked:
             last_used[item["knowledge_name"]] = day_index
-        if picked:
-            days.append({
-                "date": day.isoformat(),
-                "total_minutes": used_minutes,
-                "items": picked,
-            })
+
+        entry: dict = {
+            "date": day.isoformat(),
+            "total_minutes": used_minutes,
+            "items": picked,
+        }
+        if not picked:
+            # 依然排不出来：保留这一天并说明原因，绝不静默丢掉
+            entry["note"] = "材料知识点不足，当天无可排任务（可在「本周必做」里补练）"
+            degraded_days += 1
+        elif degraded:
+            entry["note"] = f"降级：{degraded}，当日任务可能重复出现同一知识点"
+            degraded_days += 1
+        days.append(entry)
 
     return {
         "days": days,
         "exam_date": exam.isoformat(),
         "weights": dict(WEIGHTS),
+        # 契约 3.3 的附加字段：前端可提示「N 天因材料不足降级」
+        "degraded_days": degraded_days,
     }
