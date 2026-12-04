@@ -7,8 +7,11 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import sqlite3
+
+logger = logging.getLogger(__name__)
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -89,6 +92,8 @@ def init_databases(*, reset: bool = False) -> dict[str, str]:
 
     with business_db() as conn:
         conn.executescript(business_section)
+        _rebuild_documents_if_legacy_check(conn)
+        _repair_dangling_documents_fk(conn)
         _migrate_business(conn)
         _run_migrations(conn)
     with kb_db() as conn:
@@ -114,6 +119,86 @@ _BUSINESS_MIGRATIONS: list[tuple[str, str, str]] = [
     ("wrong_questions", "review_count", "INTEGER NOT NULL DEFAULT 0"),
     ("wrong_questions", "last_review_at", "TEXT"),
 ]
+
+
+def _rebuild_documents_if_legacy_check(conn: sqlite3.Connection) -> None:
+    """老库的 documents 表带着 CHECK(file_type IN ('pdf','pptx','ppt'))。
+
+    SQLite 不能在原地改约束，只能重建表。不修的话上传 .docx 会直接
+    sqlite3.IntegrityError 冒到接口层变成 500——2026-12-04 线上就是这么挂的。
+    """
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='documents'").fetchone()
+    if row is None:
+        return
+    ddl = row["sql"] or "" if isinstance(row, sqlite3.Row) else row[0] or ""
+    if "CHECK (file_type IN" not in ddl:
+        return
+
+    logger.warning("检测到 documents 表带旧的 file_type CHECK 约束，开始重建（保留全部数据）")
+    columns = [r["name"] for r in conn.execute("PRAGMA table_info(documents)")]
+    schema = SCHEMA_PATH.read_text(encoding="utf-8")
+    start = schema.find("CREATE TABLE IF NOT EXISTS documents")
+    end = schema.find(");", start) + 2 if start >= 0 else -1
+    if start < 0 or end <= 0:
+        logger.error("schema.sql 里找不到 documents 定义，跳过重建")
+        return
+    new_ddl = schema[start:end]
+
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        conn.execute("ALTER TABLE documents RENAME TO documents_legacy")
+        conn.execute(new_ddl)
+        column_sql = ", ".join(columns)
+        conn.execute(f"INSERT INTO documents ({column_sql}) "
+                     f"SELECT {column_sql} FROM documents_legacy")
+        conn.execute("DROP TABLE documents_legacy")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_documents_user ON documents(user_id)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_documents_course ON documents(course_name)")
+        logger.warning("documents 表重建完成，迁移了 %d 行", conn.execute(
+            "SELECT COUNT(*) FROM documents").fetchone()[0])
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
+
+
+def _repair_dangling_documents_fk(conn: sqlite3.Connection) -> None:
+    """把指向 documents_legacy 的子表重建为指向 documents（幂等）。"""
+    rows = conn.execute(
+        "SELECT name, sql FROM sqlite_master WHERE type='table' AND sql LIKE '%documents_legacy%'"
+    ).fetchall()
+    if not rows:
+        return
+    logger.warning("发现 %d 张表仍引用 documents_legacy，开始修复", len(rows))
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        for row in rows:
+            table = row["name"] if isinstance(row, sqlite3.Row) else row[0]
+            ddl = row["sql"] if isinstance(row, sqlite3.Row) else row[1]
+            if table in {"documents", "documents_legacy"}:
+                continue
+            new_ddl = ddl.replace(f"CREATE TABLE {table}", f"CREATE TABLE {table}_fix", 1)
+            new_ddl = new_ddl.replace(f"CREATE TABLE IF NOT EXISTS {table}",
+                                      f"CREATE TABLE {table}_fix", 1)
+            new_ddl = new_ddl.replace("documents_legacy", "documents")
+            columns = [r["name"] for r in conn.execute(f"PRAGMA table_info({table})")]
+            index_rows = conn.execute(
+                "SELECT name, sql FROM sqlite_master WHERE type='index' AND tbl_name=? "
+                "AND sql IS NOT NULL", (table,)).fetchall()
+            conn.execute(new_ddl)
+            column_sql = ", ".join(columns)
+            conn.execute(f"INSERT INTO {table}_fix ({column_sql}) "
+                         f"SELECT {column_sql} FROM {table}")
+            conn.execute(f"DROP TABLE {table}")
+            conn.execute(f"ALTER TABLE {table}_fix RENAME TO {table}")
+            for idx in index_rows:
+                idx_sql = idx["sql"] if isinstance(idx, sqlite3.Row) else idx[1]
+                conn.execute(idx_sql.replace("documents_legacy", "documents"))
+            logger.warning("  已修复表 %s（%d 行）", table, conn.execute(
+                f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+        # 兜底：残留的旧表若还存在就删掉
+        conn.execute("DROP TABLE IF EXISTS documents_legacy")
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
 
 
 def _migrate_business(conn: sqlite3.Connection) -> None:
