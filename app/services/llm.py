@@ -30,6 +30,14 @@ class LLMError(RuntimeError):
     """所有重试都失败后抛出。调用方应捕获并把任务标为 failed/partial，而不是让进程崩掉。"""
 
 
+class LLMQuotaExceeded(LLMError):
+    """模型账户余额不足 / 额度用尽（HTTP 402）。
+
+    这类错误重试没有意义：每次都会立刻失败，25 个分块各重试 3 次只会刷满日志。
+    单独建类是为了让上层能直接给出「去充值」的提示，而不是报"没有抽取到知识点"。
+"""
+
+
 @dataclass
 class LLMUsage:
     calls: int = 0
@@ -110,6 +118,11 @@ class LLMClient:
             json=payload,
             timeout=self.config.timeout,
         )
+        # 402 / 额度类错误：不重试，直接抛专门异常（重试只会白刷 3 次）
+        if resp.status_code == 402 or "insufficient_balance" in resp.text.lower() \
+                or "insufficient quota" in resp.text.lower():
+            raise LLMQuotaExceeded(
+                "模型账户余额不足（HTTP 402）：请到模型控制台充值后重试")
         if resp.status_code == 429 or resp.status_code >= 500:
             raise LLMError(f"HTTP {resp.status_code}: {resp.text[:300]}")
         if resp.status_code >= 400:
