@@ -41,7 +41,7 @@ from app.schemas.agent_io import (
     OutlineNode,
     QualityScore,
 )
-from app.services.llm import LLMError, get_llm
+from app.services.llm import LLMError, LLMQuotaExceeded, get_llm
 from app.services.query import normalize_text, quote_in_text, search_chunks
 
 logger = logging.getLogger("app.pipeline")
@@ -206,6 +206,12 @@ def run_note_pipeline(conn: sqlite3.Connection, session: dict, chunks: list[dict
                     dropped += 1
                 else:
                     extracted.append(item)
+        except LLMQuotaExceeded as exc:
+            # 欠费：立刻中止，不要 25 个分块各重试 3 次再报"没有抽取到知识点"
+            raise ValueError(
+                f"模型账户余额不足，无法抽取知识点（{exc}）。"
+                "请到模型控制台充值后重新整理"
+            ) from exc
         except Exception as exc:  # 单块失败不拖垮整个任务
             logger.warning("分块 %s 抽取失败：%s", chunk.get("chunk_key"), exc)
             warnings.append(f"分块 {chunk.get('chunk_key', '?')} 抽取失败，已跳过")
