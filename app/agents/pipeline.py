@@ -155,6 +155,31 @@ def build_note(conn: sqlite3.Connection, session_id: int) -> NoteResult:
     return result
 
 
+# 文本质量预检：低于下列阈值时直接失败，避免白烧模型调用
+MIN_TOTAL_CHARS = 20          # 全文少于此字符数，基本不可能出笔记
+MIN_CHARS_PER_PAGE = 15       # 平均每页少于此字符数，通常是扫描件或坏文字层
+MAX_GARBAGE_RATIO = 0.35      # 非文字符号占比过高 = 字体映射损坏
+
+
+def _text_quality_problem(chunks: list[dict]) -> str | None:
+    """返回问题描述；文本质量可接受时返回 None。"""
+    total = sum(len(str(c.get("text") or "")) for c in chunks)
+    if not chunks:
+        return "没有解析出任何文本"
+    if total < MIN_TOTAL_CHARS:
+        return (f"可提取文本过少（全文仅 {total} 字）")
+
+    per_page = total / max(1, len(chunks))
+    if per_page < MIN_CHARS_PER_PAGE:
+        return (f"平均每页仅 {per_page:.0f} 字，疑似扫描件或 PDF 文字层缺失")
+
+    sample = "".join(str(c.get("text") or "") for c in chunks)[:4000]
+    letters = len(re.findall(r"[\u4e00-\u9fffA-Za-z0-9]", sample))
+    if sample and letters / len(sample) < (1 - MAX_GARBAGE_RATIO):
+        return "抽取文本中乱码/符号占比过高（字体映射损坏）"
+    return None
+
+
 def run_note_pipeline(conn: sqlite3.Connection, session: dict, chunks: list[dict], *,
                       progress: ProgressReporter) -> NoteResult:
     """真实管线：逐块抽取、证据校验、去重、检索补全、渲染与自评。
@@ -169,6 +194,15 @@ def run_note_pipeline(conn: sqlite3.Connection, session: dict, chunks: list[dict
     """
     if not llm_available():
         raise PipelineNotConfigured("未配置模型密钥，无法运行真实 Agent 管线")
+
+    # 先看文本质量：坏文字层的 PDF 花 25 次调用也抽不出东西，直接说清楚
+    problem = _text_quality_problem(chunks)
+    if problem:
+        raise ValueError(
+            f"{problem}。建议：①上传可复制文字的 PPT/Word/PDF 原件；"
+            f"②若只有扫描件，在 .env 配置 OCR_ACCESS_KEY / OCR_ACCESS_SECRET 后重新上传；"
+            f"③确认课件不是图片截图"
+        )
 
     llm = get_llm()
     course_name = (session.get("course_name") or "").strip()
@@ -219,7 +253,14 @@ def run_note_pipeline(conn: sqlite3.Connection, session: dict, chunks: list[dict
     progress.report(50, "归并重复知识点")
     items = _deduplicate_items(extracted)
     if not items:
-        raise ValueError("没有抽取到可核验的知识点，请检查课件文本或模型配置")
+        total = sum(len(str(c.get("text") or "")) for c in chunks)
+        avg = total / max(1, len(chunks))
+        raise ValueError(
+            f"没有抽取到可核验的知识点（共 {len(chunks)} 段、{total} 字，平均每段 {avg:.0f} 字）。"
+            "常见原因：①PDF 文字层损坏或扫描件，抽出的是乱码或极少文字，请上传可复制文字的 "
+            "PPT/Word/PDF 原件，或配置 OCR 后重传；②材料本身没有可提取的知识点；"
+            "③模型余额不足或密钥失效（执行轨迹里的分块失败原因会写明）"
+        )
 
     progress.report(58, "检索可见领域资料补全知识关联")
     _supplement_from_retrieval(conn, session, items)
