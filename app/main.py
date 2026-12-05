@@ -109,10 +109,24 @@ def mount_frontend() -> None:
 
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str) -> FileResponse:
-        """前端路由（history 模式）回退到 index.html；API 路径不在此列。"""
-        candidate = static_dir / full_path
-        if full_path and candidate.is_file():
-            return FileResponse(str(candidate))
+        """前端路由（history 模式）回退到 index.html；API 路径不在此列。
+
+        安全：必须挡住路径穿越。曾经这里直接 `static_dir / full_path`，
+        请求 `/../../../../etc/passwd` 就能读到系统文件，`/../.env` 能读到密钥文件。
+        现在：含 `..`、以点开头的路径直接 404；解析后的真实路径必须仍在静态目录内。
+        """
+        if full_path:
+            parts = [p for p in full_path.replace("\\", "/").split("/") if p]
+            if any(p == ".." for p in parts) or any(p.startswith(".") for p in parts):
+                raise StarletteHTTPException(status_code=404)
+            root = static_dir.resolve()
+            candidate = (root / full_path).resolve()
+            try:
+                candidate.relative_to(root)
+            except ValueError:
+                raise StarletteHTTPException(status_code=404) from None
+            if candidate.is_file():
+                return FileResponse(str(candidate))
         return FileResponse(str(index))
 
 
