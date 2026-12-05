@@ -157,7 +157,7 @@ def build_note(conn: sqlite3.Connection, session_id: int) -> NoteResult:
 
 # 文本质量预检：低于下列阈值时直接失败，避免白烧模型调用
 MIN_TOTAL_CHARS = 20          # 全文少于此字符数，基本不可能出笔记
-MIN_CHARS_PER_PAGE = 25       # 平均每页少于此字符数，通常是扫描件或坏文字层
+MIN_CHARS_PER_PAGE = 15       # 平均每页少于此字符数，通常是扫描件或坏文字层
 MAX_GARBAGE_RATIO = 0.35      # 非文字符号占比过高 = 字体映射损坏
 
 
